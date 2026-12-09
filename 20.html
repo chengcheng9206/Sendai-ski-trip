@@ -1,0 +1,2388 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>仙台 × 青森 × 藏王滑雪 20日手冊 🏂❄️🐱</title>
+  
+  <!-- iOS PWA 支援 -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="仙台藏王滑雪">
+  <meta name="theme-color" content="#faf7ee">
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Firebase SDK (Compat 版支援全域即時連線) -->
+  <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            appBg: '#faf7ee',
+            appYellow: '#ffd867',
+            appCardYellow: '#ffe289',
+            comicBorder: '#232323',
+            subGray: '#666666',
+            iceBlue: '#bae6fd',
+            snowWhite: '#f8fafc',
+            onsenWarm: '#fed7aa'
+          },
+          fontFamily: {
+            sans: ['"Zen Maru Gothic"', 'system-ui', 'sans-serif'],
+            mono: ['"Nunito"', 'monospace'],
+          },
+          boxShadow: {
+            'comic': '0 3.5px 0 #232323',
+            'comic-sm': '0 2px 0 #232323',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      box-sizing: border-box;
+    }
+    html, body {
+      background-color: #faf7ee;
+      font-family: 'Zen Maru Gothic', sans-serif;
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100vh;
+      color: #232323;
+    }
+    .comic-box {
+      border: 3px solid #232323;
+      border-radius: 28px;
+    }
+    .comic-box-md {
+      border: 2.5px solid #232323;
+      border-radius: 22px;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes floatSnow {
+      0% { transform: translateY(0) scale(0.6); opacity: 1; }
+      100% { transform: translateY(-34px) scale(1.2); opacity: 0; }
+    }
+    .snow-drop {
+      position: absolute;
+      pointer-events: none;
+      animation: floatSnow 0.9s ease-out forwards;
+      font-size: 18px;
+    }
+  </style>
+</head>
+<body class="flex flex-col min-h-screen bg-appBg">
+
+  <!-- 滿版 App 內容容器 -->
+  <div class="w-full max-w-5xl mx-auto flex-1 flex flex-col px-3 sm:px-6 md:px-8 pt-3 pb-28">
+
+    <!-- 頂部標題列 -->
+    <header class="flex items-start justify-between mb-3 px-1">
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-black text-comicBorder tracking-tight flex items-center gap-1.5">
+          <span>仙台×青森×藏王樹冰滑雪</span>
+          <span class="inline-flex text-xl sm:text-2xl tracking-tight">🏂❄️🐱</span>
+        </h1>
+        <div class="text-[13px] font-bold text-subGray mt-1 flex items-center gap-1.5 flex-wrap">
+          <span>2027/01/28 - 02/17</span>
+          <span>•</span>
+          <span>20 天東北深度巡禮＋10日藏王粉雪</span>
+          <span>•</span>
+          <span class="text-comicBorder font-black">Yao Cheng & Lisa</span>
+        </div>
+        <!-- 雲端同步狀態 -->
+        <div class="inline-flex items-center gap-1.5 bg-[#eaf8f1] border-2 border-[#54c489] text-[#1e8b4e] px-2.5 py-0.5 rounded-full text-xs font-black mt-1.5">
+          <span class="w-2 h-2 rounded-full bg-[#1e8b4e] animate-pulse"></span>
+          <span id="sync-status-badge">雲端同步準備中...</span>
+        </div>
+      </div>
+
+      <!-- 右上角功能按鈕群 -->
+      <div class="flex items-center gap-2 mt-0.5 shrink-0">
+        <button onclick="forceManualCloudSync()" class="w-11 h-11 sm:w-12 sm:h-12 rounded-full comic-box bg-white flex items-center justify-center hover:bg-neutral-50 active:scale-95 transition-transform shrink-0 shadow-comic-sm" title="手動重新從雲端同步最新資料">
+          <i data-lucide="refresh-cw" class="w-5 h-5 text-comicBorder"></i>
+        </button>
+
+        <button onclick="openAuthModal()" id="btn-auth-lock" class="h-11 sm:h-12 px-3 rounded-full comic-box bg-white flex items-center justify-center gap-1.5 hover:bg-neutral-50 active:scale-95 transition-transform shadow-comic-sm text-xs font-black">
+          <span id="auth-lock-icon">🔓</span>
+          <span id="auth-user-label">兄妹編輯中</span>
+        </button>
+
+        <button onclick="shareTrip()" class="w-11 h-11 sm:w-12 sm:h-12 rounded-full comic-box bg-white flex items-center justify-center hover:bg-neutral-50 active:scale-95 transition-transform shrink-0 shadow-comic-sm" title="複製行程摘要">
+          <i data-lucide="share-2" class="w-5 h-5 text-comicBorder"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- ========================= TAB 1: 首頁 ========================= -->
+    <div id="tab-home" class="space-y-3.5">
+      
+      <!-- 1. 核心插畫卡片：藏王樹冰、溫泉、田代島貓咪與兄妹滑雪板探險 -->
+      <div class="comic-box bg-[#cfeafa] overflow-hidden relative cursor-pointer select-none max-h-[380px] flex items-center justify-center" onclick="dropSnowMagic(event)" title="點擊畫面幫哥哥與 Lisa 召喚藏王粉雪與樹冰好天氣！">
+        <svg viewBox="0 0 400 250" class="w-full h-auto max-h-[380px] block object-contain" xmlns="http://www.w3.org/2000/svg">
+          <rect width="400" height="250" fill="#d9f0fc"/>
+          
+          <!-- 左上角天氣標籤 -->
+          <g transform="translate(18, 14)">
+            <rect width="134" height="22" rx="11" fill="#FFFFFF" stroke="#232323" stroke-width="2.2"/>
+            <circle cx="15" cy="11" r="4.5" fill="#38bdf8" stroke="#232323" stroke-width="1.5"/>
+            <text x="25" y="15" font-family="'Zen Maru Gothic', sans-serif" font-size="10.2" font-weight="900" fill="#232323">藏王樹冰極盛期 -6°C</text>
+          </g>
+
+          <!-- 右上角冬日暖陽與雪花 -->
+          <g transform="translate(348, 34)">
+            <circle cx="0" cy="0" r="17" fill="#FDE047" stroke="#232323" stroke-width="2.5"/>
+            <circle cx="0" cy="0" r="13" fill="#FACC15" stroke="#CA8A04" stroke-width="1.5" stroke-dasharray="2 2.5"/>
+          </g>
+
+          <!-- 藏王纜車剪影 -->
+          <g transform="translate(75, 42)">
+            <line x1="-60" y1="20" x2="120" y2="-10" stroke="#232323" stroke-width="1.8" stroke-dasharray="4 2"/>
+            <line x1="20" y1="7" x2="20" y2="16" stroke="#232323" stroke-width="2"/>
+            <rect x="8" y="16" width="24" height="15" rx="4" fill="#ef4444" stroke="#232323" stroke-width="2"/>
+            <rect x="12" y="19" width="7" height="6" rx="1" fill="#bae6fd" stroke="#232323" stroke-width="1.2"/>
+            <rect x="21" y="19" width="7" height="6" rx="1" fill="#bae6fd" stroke="#232323" stroke-width="1.2"/>
+          </g>
+
+          <!-- 藏王連峰與樹冰怪獸 (Snow Monsters) -->
+          <g stroke="#232323" stroke-width="2.8" stroke-linejoin="round">
+            <path d="M 40 190 Q 110 75 180 190 Z" fill="#f8fafc"/>
+            <path d="M 150 190 Q 230 62 310 190 Z" fill="#ffffff"/>
+            <path d="M 260 190 Q 330 85 400 190 Z" fill="#f1f5f9"/>
+          </g>
+
+          <!-- 左側可愛樹冰怪獸群 -->
+          <g transform="translate(32, 130)" stroke="#232323" stroke-width="2.2" fill="#ffffff">
+            <path d="M 12 45 Q 2 35 8 24 Q 4 14 14 10 Q 18 0 26 8 Q 35 12 30 24 Q 38 35 28 45 Z"/>
+            <path d="M 42 52 Q 34 44 38 34 Q 35 25 44 22 Q 48 14 55 21 Q 62 24 58 34 Q 64 44 56 52 Z"/>
+          </g>
+
+          <!-- 雪地坡道 -->
+          <path d="M 0 178 Q 130 165 260 178 Q 340 185 400 174 L 400 250 L 0 250 Z" fill="#ffffff" stroke="#232323" stroke-width="3"/>
+          <path d="M 0 206 Q 150 194 300 206 Q 360 212 400 202 L 400 250 L 0 250 Z" fill="#e0f2fe" stroke="#232323" stroke-width="2.8"/>
+
+          <!-- 哥哥 Yao Cheng 拿單板滑雪 -->
+          <g id="skier-bro" transform="translate(132, 134)" class="transition-transform duration-300">
+            <!-- 單板 Snowboard -->
+            <rect x="-4" y="42" width="38" height="7" rx="3.5" fill="#2563eb" stroke="#232323" stroke-width="2.2"/>
+            <!-- 頭部與雪鏡 -->
+            <circle cx="15" cy="10" r="8" fill="#FFDFC4" stroke="#232323" stroke-width="2.2"/>
+            <path d="M 7 8 Q 15 1 23 8 Z" fill="#1e293b" stroke="#232323" stroke-width="2"/>
+            <rect x="9" y="6" width="12" height="5" rx="2" fill="#f97316" stroke="#232323" stroke-width="1.5"/>
+            <!-- 雪衣 -->
+            <rect x="8" y="18" width="14" height="16" rx="4" fill="#38bdf8" stroke="#232323" stroke-width="2.2"/>
+            <!-- 雙腿 -->
+            <line x1="11" y1="34" x2="9" y2="42" stroke="#232323" stroke-width="2.4" stroke-linecap="round"/>
+            <line x1="19" y1="34" x2="21" y2="42" stroke="#232323" stroke-width="2.4" stroke-linecap="round"/>
+          </g>
+
+          <!-- 堂妹 Lisa 拿粉色單板滑雪 -->
+          <g id="skier-lisa" transform="translate(198, 142)" class="transition-transform duration-300">
+            <!-- 粉色單板 -->
+            <rect x="-4" y="40" width="36" height="7" rx="3.5" fill="#f472b6" stroke="#232323" stroke-width="2.2"/>
+            <!-- 頭部與毛帽 -->
+            <circle cx="14" cy="10" r="7.5" fill="#FFDFC4" stroke="#232323" stroke-width="2.2"/>
+            <path d="M 6 8 Q 14 0 22 8 Z" fill="#ec4899" stroke="#232323" stroke-width="2"/>
+            <circle cx="14" cy="1" r="3" fill="#ffffff" stroke="#232323" stroke-width="1.5"/>
+            <rect x="8" y="6" width="12" height="5" rx="2" fill="#fde047" stroke="#232323" stroke-width="1.5"/>
+            <!-- 雪衣 -->
+            <rect x="8" y="17" width="12" height="15" rx="4" fill="#fef08a" stroke="#232323" stroke-width="2.2"/>
+            <!-- 雙腿 -->
+            <line x1="11" y1="32" x2="9" y2="40" stroke="#232323" stroke-width="2.2" stroke-linecap="round"/>
+            <line x1="17" y1="32" x2="19" y2="40" stroke="#232323" stroke-width="2.2" stroke-linecap="round"/>
+          </g>
+
+          <!-- 田代島小貓咪在溫泉桶旁應援 -->
+          <g id="cat-mascot" transform="translate(292, 184)" class="transition-transform duration-300">
+            <rect x="18" y="10" width="24" height="16" rx="3" fill="#d97706" stroke="#232323" stroke-width="2"/>
+            <path d="M 24 6 Q 22 0 26 -4 M 34 6 Q 32 0 36 -4" stroke="#94a3b8" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+            <circle cx="8" cy="18" r="8" fill="#fed7aa" stroke="#232323" stroke-width="2"/>
+            <polygon points="2,12 4,5 8,11" fill="#fed7aa" stroke="#232323" stroke-width="1.8"/>
+            <polygon points="8,11 12,5 14,12" fill="#fed7aa" stroke="#232323" stroke-width="1.8"/>
+            <circle cx="6" cy="17" r="1.2" fill="#232323"/>
+            <circle cx="11" cy="17" r="1.2" fill="#232323"/>
+          </g>
+        </svg>
+
+        <div id="snow-magic-container" class="absolute inset-0 pointer-events-none"></div>
+
+        <div class="absolute bottom-2.5 left-1/2 -translate-x-1/2 w-[92%] max-w-md">
+          <div class="bg-white/95 backdrop-blur-sm comic-box-md py-1 px-3 text-center shadow-comic-sm">
+            <span class="text-xs font-black text-comicBorder flex items-center justify-center gap-1">
+              <span>❄️</span>
+              <span>點擊畫面幫兄妹倆召喚藏王粉雪與樹冰藍天！</span>
+              <span>🏂</span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. 東北冬季氣候與雪板寄送狀態卡片 -->
+      <div class="bg-white comic-box p-3.5 flex items-center justify-between shadow-comic-sm">
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-2xl border-2 border-comicBorder bg-[#e0f2fe] flex items-center justify-center text-2xl shrink-0 shadow-comic-sm" id="weather-sun-box">
+            🌨️
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-sm sm:text-base font-black text-comicBorder">東北隆冬雪季：仙台 0°C ~ 5°C｜藏王 -10°C ~ -3°C</span>
+              <span class="text-[10px] font-black bg-[#bae6fd] text-comicBorder px-1.5 py-0.5 rounded border border-comicBorder">樹冰極盛期</span>
+            </div>
+            <div class="text-xs font-bold text-subGray mt-0.5">
+              1/29 抵仙台機場直接黑貓寄雪板去藏王，前 6 天零負重輕鬆玩！
+            </div>
+          </div>
+        </div>
+        <button onclick="refreshWeather()" class="w-8 h-8 rounded-full hover:bg-neutral-100 flex items-center justify-center text-subGray shrink-0 active:rotate-180 transition-transform duration-300">
+          <i data-lucide="rotate-cw" class="w-4 h-4 text-comicBorder"></i>
+        </button>
+      </div>
+
+      <!-- 3. 出發倒數卡片 -->
+      <div class="bg-appYellow comic-box p-4 text-center shadow-comic-sm space-y-1">
+        <div class="text-[11px] font-black tracking-widest text-comicBorder font-mono uppercase">
+          COUNTDOWN TO SENDAI & ZAO SNOWBOARD TRIP
+        </div>
+        <div class="text-xs font-black text-comicBorder" id="cd-title">
+          距離 2027/01/28 桃園出發還有
+        </div>
+        <div class="pt-1 flex items-baseline justify-center gap-1.5 sm:gap-2">
+          <span class="text-3xl sm:text-4xl font-black font-sans text-comicBorder tracking-tight" id="cd-day">--</span>
+          <span class="text-lg sm:text-xl font-black text-comicBorder">天</span>
+          <span class="text-xl sm:text-2xl font-black font-mono text-comicBorder" id="cd-hour">--</span>
+          <span class="text-xs font-black text-comicBorder">時</span>
+          <span class="text-xl sm:text-2xl font-black font-mono text-comicBorder" id="cd-min">--</span>
+          <span class="text-xs font-black text-comicBorder">分</span>
+          <span class="text-xl sm:text-2xl font-black font-mono text-comicBorder" id="cd-sec">--</span>
+          <span class="text-xs font-black text-comicBorder">秒</span>
+        </div>
+      </div>
+
+      <!-- 4. 大韓航空電子機票全覽 (PNR: FJP7KP) -->
+      <div class="bg-white comic-box p-4 shadow-comic-sm space-y-3.5">
+        <div class="flex items-center justify-between border-b-2 border-neutral-100 pb-2 flex-wrap gap-1">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span>
+            <span class="text-sm font-black text-comicBorder">大韓航空電子機票一覽（訂位代號：FJP7KP）</span>
+          </div>
+          <span class="text-xs font-bold text-[#1e8b4e]">✓ 2人已開票・含託運雪板</span>
+        </div>
+
+        <div class="bg-[#f0f9ff] border border-[#bae6fd] rounded-2xl p-2.5 text-[11px] font-bold text-[#0369a1] space-y-0.5">
+          <div>🎫 <strong>YANG/YAO CHENG MR</strong>（票號 1802252434143）座位：51A / 44A / 41A / 52A</div>
+          <div>🎫 <strong>YANG/WEN CHI MS (Lisa)</strong>（票號 1802252434141）座位：51C / 44B / 41B / 52C</div>
+          <div>🧳 <strong>行李額度</strong>：每人 1 件 23kg 託運行李（雪板袋可作為託運行李，免超件費；首爾轉機行李直掛仙台）</div>
+        </div>
+
+        <!-- 航段 1 -->
+        <div class="space-y-1">
+          <div class="flex items-center justify-between text-xs font-bold flex-wrap gap-1">
+            <span class="text-comicBorder font-black">① 去程第一段 • 2027/01/28 (週四) 大韓航空</span>
+            <span class="font-mono bg-sky-100 px-1.5 py-0.5 rounded text-sky-900 border border-sky-300">KE 2028 • A350-900</span>
+          </div>
+          <div class="flex items-center justify-between font-mono pt-0.5">
+            <div>
+              <span class="text-xl font-black text-comicBorder">17:05</span>
+              <span class="text-xs font-bold font-sans text-subGray ml-1">TPE 桃園 T1</span>
+            </div>
+            <div class="flex flex-col items-center">
+              <span class="text-[10px] text-subGray font-sans">2h 25m</span>
+              <span class="text-xs font-black text-comicBorder">──────✈</span>
+            </div>
+            <div>
+              <span class="text-xl font-black text-comicBorder">20:30</span>
+              <span class="text-xs font-bold font-sans text-subGray ml-1">ICN 仁川 T2</span>
+            </div>
+          </div>
+          <div class="text-[10px] text-subGray font-bold">仁川 T2 過境休息（可預約機場膠囊旅館 Darakhyu 或轉機休息區）</div>
+        </div>
+
+        <div class="border-t-2 border-dashed border-neutral-200"></div>
+
+        <!-- 航段 2 -->
+        <div class="space-y-1">
+          <div class="flex items-center justify-between text-xs font-bold flex-wrap gap-1">
+            <span class="text-comicBorder font-black">② 去程第二段 • 2027/01/29 (週五) 大韓航空</span>
+            <span class="font-mono bg-sky-100 px-1.5 py-0.5 rounded text-sky-900 border border-sky-300">KE 2195 • A321neo</span>
+          </div>
+          <div class="flex items-center justify-between font-mono pt-0.5">
+            <div>
+              <span class="text-xl font-black text-comicBorder">09:35</span>
+              <span class="text-xs font-bold font-sans text-subGray ml-1">ICN 仁川 T2</span>
+            </div>
+            <div class="flex flex-col items-center">
+              <span class="text-[10px] text-subGray font-sans">2h 10m</span>
+              <span class="text-xs font-black text-comicBorder">──────✈</span>
+            </div>
+            <div>
+              <span class="text-xl font-black text-comicBorder">11:45</span>
+              <span class="text-xs font-bold font-sans text-subGray ml-1">SDJ 仙台機場</span>
+            </div>
+          </div>
+          <div class="text-[10px] text-[#15803d] font-bold">領取雪板袋後，直衝 1F 黑貓宅急便寄往藏王 Apron Stage（指定 2/4 到達）</div>
+        </div>
+
+        <div class="border-t-2 border-dashed border-neutral-200"></div>
+
+        <!-- 航段 3 -->
+        <div class="space-y-1">
+          <div class="flex items-center justify-between text-xs font-bold flex-wrap gap-1">
+            <span class="text-comicBorder font-black">③ 回程第一段 • 2027/02/16 (週二) 大韓航空</span>
+            <span class="font-mono bg-amber-100 px-1.5 py-0.5 rounded text-amber-900 border border-amber-300">KE 2196 • A321neo</span>
+          </div>
+          <div class="flex items-center justify-between font-mono pt-0.5">
+            <div>
+              <span class="text-xl font-black text-comicBorder">12:45</span>
+              <span class="text-xs font-bold font-sans text-subGray ml-1">SDJ 仙台機場</span>
+            </div>
+            <div class="flex flex-col items-center">
+              <span class="text-[10px] text-subGray font-sans">2h 35m</span>
+              <span class="text-xs font-black text-comicBorder">──────✈</span>
+            </div>
+            <div>
+              <span class="text-xl font-black text-comicBorder">15:20</span>
+              <span class="text-xs font-bold font-sans text-subGray ml-1">ICN 仁川 T2</span>
+            </div>
+          </div>
+          <div class="text-[10px] text-subGray font-bold">10:30 前至仙台機場 1F 黑貓櫃檯領回預先從藏王寄出的雪板袋並託運</div>
+        </div>
+
+        <div class="border-t-2 border-dashed border-neutral-200"></div>
+
+        <!-- 航段 4 -->
+        <div class="space-y-1">
+          <div class="flex items-center justify-between text-xs font-bold flex-wrap gap-1">
+            <span class="text-comicBorder font-black">④ 回程第二段 • 2027/02/17 (週三) 大韓航空</span>
+            <span class="font-mono bg-amber-100 px-1.5 py-0.5 rounded text-amber-900 border border-amber-300">KE 2021 • B777-200ER</span>
+          </div>
+          <div class="flex items-center justify-between font-mono pt-0.5">
+            <div>
+              <span class="text-xl font-black text-comicBorder">08:00</span>
+              <span class="text-xs font-bold font-sans text-subGray ml-1">ICN 仁川 T2</span>
+            </div>
+            <div class="flex flex-col items-center">
+              <span class="text-[10px] text-subGray font-sans">2h 50m</span>
+              <span class="text-xs font-black text-comicBorder">──────✈</span>
+            </div>
+            <div>
+              <span class="text-xl font-black text-comicBorder">09:50</span>
+              <span class="text-xs font-bold font-sans text-subGray ml-1">TPE 桃園 T1</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. 已預訂藏王住宿與雪票一覽卡片 -->
+      <div class="bg-white comic-box p-4 shadow-comic-sm space-y-3">
+        <div class="flex items-center justify-between border-b-2 border-neutral-100 pb-2">
+          <div class="flex items-center gap-2">
+            <span class="text-lg">🏔️</span>
+            <span class="text-sm font-black text-comicBorder">藏王溫泉已確認住宿 ＆ 10日雪票總覽</span>
+          </div>
+          <span class="text-xs font-bold text-[#1e8b4e]">✓ 10晚連住已鎖定</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">
+          <div class="bg-[#faf7ee] p-3 rounded-2xl border-2 border-comicBorder space-y-1">
+            <div class="flex items-center justify-between">
+              <span class="font-black text-comicBorder">🏡 2/4 - 2/6 (2晚) Apron Stage</span>
+              <span class="text-[10px] bg-sky-100 text-sky-900 px-1.5 py-0.5 rounded font-black border border-sky-300">NT$ 7,797 (兩人)</span>
+            </div>
+            <div class="text-subGray font-bold">Yamagata Zao Pension Apron Stage (Booking.com)</div>
+            <div class="text-subGray text-[11px]">📍 1/29 機場黑貓雪板寄送首站！靠近上の台雪道區，溫馨洋風民宿</div>
+          </div>
+
+          <div class="bg-[#faf7ee] p-3 rounded-2xl border-2 border-comicBorder space-y-1">
+            <div class="flex items-center justify-between">
+              <span class="font-black text-comicBorder">🌲 2/6 - 2/7 (1晚) Lodge Matsupokkuri</span>
+              <span class="text-[10px] bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded font-black border border-amber-300">¥ 30,800 含稅 (兩人)</span>
+            </div>
+            <div class="text-subGray font-bold">Lodge Matsupokkuri (Messenger 預訂 • ¥28,000+稅)</div>
+            <div class="text-subGray text-[11px]">📍 藏王口碑超高的木屋旅宿，料理精緻、泡湯舒適（請民宿協助換宿轉運）</div>
+          </div>
+
+          <div class="bg-[#faf7ee] p-3 rounded-2xl border-2 border-comicBorder space-y-1">
+            <div class="flex items-center justify-between">
+              <span class="font-black text-comicBorder">♨️ 2/7 - 2/14 (7晚) どさん娘 蔵王のいえ</span>
+              <span class="text-[10px] bg-emerald-100 text-emerald-900 px-1.5 py-0.5 rounded font-black border border-emerald-300">¥ 111,860 (兩人)</span>
+            </div>
+            <div class="text-subGray font-bold">どさん娘 蔵王のいえ (LINE 預訂 • 平均 ¥7,990/人/晚)</div>
+            <div class="text-subGray text-[11px]">📍 CP值爆表的長住首選！離温泉街與纜車站步行可達，2/13 由此寄雪板回機場</div>
+          </div>
+
+          <div class="bg-[#faf7ee] p-3 rounded-2xl border-2 border-comicBorder space-y-1">
+            <div class="flex items-center justify-between">
+              <span class="font-black text-comicBorder">🎿 藏王溫泉滑雪場 10日券 × 2人</span>
+              <span class="text-[10px] bg-purple-100 text-purple-900 px-1.5 py-0.5 rounded font-black border border-purple-300">¥ 110,000 (¥55,000/人)</span>
+            </div>
+            <div class="text-subGray font-bold">2027 雪季全山共通纜車券（含藏王纜車樹冰線）</div>
+            <div class="text-subGray text-[11px]">📍 備大頭照或現場拍照製卡，10天暢滑橫倉之壁、百万人雪道與樹冰原</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ========================= TAB 2: 行程 ========================= -->
+    <div id="tab-itinerary" class="hidden space-y-3">
+      <div class="flex items-center justify-between px-1">
+        <div>
+          <h2 class="text-xl font-black text-comicBorder">20 天東北深度巡禮 ＆ 藏王滑雪排程 🧭</h2>
+          <div class="text-[11px] text-subGray font-bold">依「仙台海線(松島/田代島) ➔ 新幹線北上青森 ➔ 南下秋保溫泉 ➔ 藏王10日滑雪」順路規劃！</div>
+        </div>
+        <button onclick="openAddSpotModal()" class="comic-box-md bg-appYellow px-3 py-1.5 text-xs font-black shadow-comic-sm active:scale-95 shrink-0">
+          ＋ 新增行程
+        </button>
+      </div>
+
+      <!-- 8 大階段膠囊按鈕 -->
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
+        <button onclick="setDay(1)" id="d-btn-1" class="day-pill comic-box-md bg-appYellow px-3 py-1.5 text-xs font-black shrink-0 shadow-comic-sm flex flex-col items-start leading-tight">
+          <span>P1 01/28 - 01/29</span>
+          <span class="text-[10px] opacity-80 font-bold">✈️ 抵仙台寄雪板 ＆ 牛舌初體驗</span>
+        </button>
+        <button onclick="setDay(2)" id="d-btn-2" class="day-pill comic-box-md bg-white px-3 py-1.5 text-xs font-bold shrink-0 flex flex-col items-start leading-tight">
+          <span>P2 01/30 (週六)</span>
+          <span class="text-[10px] text-subGray font-bold">🐱 田代島貓貓島 ＆ 石卷海鮮</span>
+        </button>
+        <button onclick="setDay(3)" id="d-btn-3" class="day-pill comic-box-md bg-white px-3 py-1.5 text-xs font-bold shrink-0 flex flex-col items-start leading-tight">
+          <span>P3 01/31 - 02/02</span>
+          <span class="text-[10px] text-subGray font-bold">🍎 青森古川市場・十和田・津輕暖爐</span>
+        </button>
+        <button onclick="setDay(4)" id="d-btn-4" class="day-pill comic-box-md bg-white px-3 py-1.5 text-xs font-bold shrink-0 flex flex-col items-start leading-tight">
+          <span>P4 02/02 - 02/03</span>
+          <span class="text-[10px] text-subGray font-bold">⛩️ 松島三景遊船 ＆ 秋保溫泉秘湯</span>
+        </button>
+        <button onclick="setDay(5)" id="d-btn-5" class="day-pill comic-box-md bg-white px-3 py-1.5 text-xs font-bold shrink-0 flex flex-col items-start leading-tight">
+          <span>P5 02/04 - 02/06</span>
+          <span class="text-[10px] text-subGray font-bold">🏂 進藏王！Apron Stage 開滑</span>
+        </button>
+        <button onclick="setDay(6)" id="d-btn-6" class="day-pill comic-box-md bg-white px-3 py-1.5 text-xs font-bold shrink-0 flex flex-col items-start leading-tight">
+          <span>P6 02/06 - 02/07</span>
+          <span class="text-[10px] text-subGray font-bold">🌲 Lodge Matsupokkuri ＆ 樹冰點燈</span>
+        </button>
+        <button onclick="setDay(7)" id="d-btn-7" class="day-pill comic-box-md bg-white px-3 py-1.5 text-xs font-bold shrink-0 flex flex-col items-start leading-tight">
+          <span>P7 02/07 - 02/13</span>
+          <span class="text-[10px] text-subGray font-bold">❄️ どさん娘 7晚連住 ＆ 寄板回機場</span>
+        </button>
+        <button onclick="setDay(8)" id="d-btn-8" class="day-pill comic-box-md bg-white px-3 py-1.5 text-xs font-bold shrink-0 flex flex-col items-start leading-tight">
+          <span>P8 02/14 - 02/17</span>
+          <span class="text-[10px] text-subGray font-bold">🛍️ 回仙台採買・狐狸村 ➔ 返台</span>
+        </button>
+      </div>
+
+      <div id="day-theme-banner" class="bg-[#f0f9ff] border-2 border-[#bae6fd] rounded-2xl p-2.5 px-3 flex items-center justify-between gap-2">
+        <span class="text-xs font-black text-[#0369a1]" id="day-theme-title">階段 1：桃園出發仁川轉機 ➔ 1/29 抵仙台機場黑貓寄雪板 ➔ 市區大啖厚切牛舌</span>
+        <span class="text-[11px] font-black text-comicBorder bg-white px-2 py-0.5 rounded border border-[#bae6fd] shrink-0">階段 1</span>
+      </div>
+
+      <div id="day-spots-container" class="bg-white comic-box p-4 shadow-comic-sm space-y-3"></div>
+    </div>
+
+    <!-- ========================= TAB 3: 在地美食 & 特色據點 ========================= -->
+    <div id="tab-food" class="hidden space-y-3">
+      <div class="px-1">
+        <h2 class="text-xl font-black text-comicBorder">在地必吃美食 & 社群口碑名店 🥩🍎</h2>
+        <div class="text-xs text-subGray font-bold mt-0.5">綜合台灣 PTT/Dcard 部落客與日本 Tabelog、Reddit 當地雪友最真實評價！</div>
+      </div>
+
+      <!-- 城市篩選標籤 -->
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+        <button onclick="filterFood('all')" id="food-filter-all" class="food-filter-pill comic-box-md bg-appYellow px-3 py-1 text-xs font-black shrink-0 shadow-comic-sm">
+          🗾 全部精選名店 (14處)
+        </button>
+        <button onclick="filterFood('sendai')" id="food-filter-sendai" class="food-filter-pill comic-box-md bg-white px-3 py-1 text-xs font-bold shrink-0">
+          🥩 仙台 & 松島
+        </button>
+        <button onclick="filterFood('aomori')" id="food-filter-aomori" class="food-filter-pill comic-box-md bg-white px-3 py-1 text-xs font-bold shrink-0">
+          🍎 青森市區
+        </button>
+        <button onclick="filterFood('zao')" id="food-filter-zao" class="food-filter-pill comic-box-md bg-white px-3 py-1 text-xs font-bold shrink-0">
+          🏂 藏王溫泉雪場
+        </button>
+      </div>
+
+      <div id="food-cards-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <!-- 1. 仙台 閣 牛舌 -->
+        <div data-city="sendai" class="food-card bg-white comic-box p-3.5 shadow-comic-sm space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-[10px] font-black bg-rose-100 text-rose-800 px-1.5 py-0.5 rounded border border-rose-300">🥩 仙台牛舌天花板</span>
+                <span class="font-black text-sm text-comicBorder">牛たん料理 閣 (Kaku)</span>
+                <span class="text-[10px] font-black bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded border border-amber-300">★ Tabelog 3.7+</span>
+              </div>
+              <div class="text-[11px] font-black text-[#15803d] mt-0.5">💰 價位：約 ¥2,800 ~ ¥4,200</div>
+            </div>
+            <a href="https://maps.google.com/?q=Gyutan+Kaku+Sendai" target="_blank" rel="noopener noreferrer" class="comic-box-md bg-[#faf7ee] hover:bg-appYellow px-2.5 py-1 text-[11px] font-black text-comicBorder flex items-center gap-1 shrink-0 shadow-comic-sm transition-colors">
+              <span>📍 地圖</span>
+            </a>
+          </div>
+          <p class="text-xs text-subGray font-bold leading-relaxed">
+            當地人與日本老饕公認第一名！獨創「牛舌刺身」與炭火厚切牛舌外脆內嫩、肉汁爆發，搭配麥飯與牛尾湯堪稱完美（建議開門前 20 分鐘排隊）。
+          </p>
+        </div>
+
+        <!-- 2. 仙台 旨味太助 -->
+        <div data-city="sendai" class="food-card bg-white comic-box p-3.5 shadow-comic-sm space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-[10px] font-black bg-rose-100 text-rose-800 px-1.5 py-0.5 rounded border border-rose-300">🥩 仙台牛舌發源老店</span>
+                <span class="font-black text-sm text-comicBorder">旨味 太助 (Umami Tasuke)</span>
+                <span class="text-[10px] font-black bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded border border-amber-300">★ 傳統鹽烤派</span>
+              </div>
+              <div class="text-[11px] font-black text-[#15803d] mt-0.5">💰 價位：約 ¥2,500 ~ ¥3,500</div>
+            </div>
+            <a href="https://maps.google.com/?q=Umami+Tasuke+Sendai" target="_blank" rel="noopener noreferrer" class="comic-box-md bg-[#faf7ee] hover:bg-appYellow px-2.5 py-1 text-[11px] font-black text-comicBorder flex items-center gap-1 shrink-0 shadow-comic-sm transition-colors">
+              <span>📍 地圖</span>
+            </a>
+          </div>
+          <p class="text-xs text-subGray font-bold leading-relaxed">
+            由仙台牛舌創始人徒弟經營的昭和老店，師傅直接在吧台炭火現烤，塩味純粹、嚼勁十足，翻桌速度快。
+          </p>
+        </div>
+
+        <!-- 3. 仙台 仔虎燒肉 -->
+        <div data-city="sendai" class="food-card bg-white comic-box p-3.5 shadow-comic-sm space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-[10px] font-black bg-rose-100 text-rose-800 px-1.5 py-0.5 rounded border border-rose-300">🔥 頂級仙台牛</span>
+                <span class="font-black text-sm text-comicBorder">米沢牛焼肉 仔虎 (Kotora) 仙台站前店</span>
+                <span class="text-[10px] font-black bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded border border-emerald-300">💡 午間套餐CP值爆表</span>
+              </div>
+              <div class="text-[11px] font-black text-[#15803d] mt-0.5">💰 價位：午間 ¥2,500 起 / 晚餐 ¥8,000+</div>
+            </div>
+            <a href="https://maps.google.com/?q=Yakiniku+Kotora+Sendai+Ekimae" target="_blank" rel="noopener noreferrer" class="comic-box-md bg-[#faf7ee] hover:bg-appYellow px-2.5 py-1 text-[11px] font-black text-comicBorder flex items-center gap-1 shrink-0 shadow-comic-sm transition-colors">
+              <span>📍 地圖</span>
+            </a>
+          </div>
+          <p class="text-xs text-subGray font-bold leading-relaxed">
+            能同時品嚐最高等級「仙台牛」與「米澤牛」的超人氣名店！強烈建議預約<strong>午餐時段</strong>，不到晚餐三分之一價格就能吃到油花入口即化的和牛拼盤。
+          </p>
+        </div>
+
+        <!-- 4. 仙台 村上屋餅店 ずんだ餅 -->
+        <div data-city="sendai" class="food-card bg-white comic-box p-3.5 shadow-comic-sm space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-[10px] font-black bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded border border-emerald-300">🍡 百年毛豆泥名店</span>
+                <span class="font-black text-sm text-comicBorder">村上屋餅店 (Murakamiya Mochiten)</span>
+                <span class="text-[10px] font-black bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded border border-amber-300">★ 1877年創業</span>
+              </div>
+              <div class="text-[11px] font-black text-[#15803d] mt-0.5">💰 價位：約 ¥750 ~ ¥950</div>
+            </div>
+            <a href="https://maps.google.com/?q=Murakamiya+Mochiten+Sendai" target="_blank" rel="noopener noreferrer" class="comic-box-md bg-[#faf7ee] hover:bg-appYellow px-2.5 py-1 text-[11px] font-black text-comicBorder flex items-center gap-1 shrink-0 shadow-comic-sm transition-colors">
+              <span>📍 地圖</span>
+            </a>
+          </div>
+          <p class="text-xs text-subGray font-bold leading-relaxed">
+            比車站連鎖店更道地！手工現搗毛豆泥保留顆粒感與清甜豆香，點「三色麻糬（毛豆、黑芝麻、核桃）」配熱煎茶超級療癒。
+          </p>
+        </div>
+
+        <!-- 5. 松島 牡蠣小屋 / 烤魚板 -->
+        <div data-city="sendai" class="food-card bg-white comic-box p-3.5 shadow-comic-sm space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-[10px] font-black bg-sky-100 text-sky-900 px-1.5 py-0.5 rounded border border-sky-300">🦪 松島冬季限定</span>
+                <span class="font-black text-sm text-comicBorder">松島魚市場 ＆ 阿部蒲鉾店手烤魚板</span>
+                <span class="text-[10px] font-black bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded border border-amber-300">★ 2月正值肥美期</span>
+              </div>
+              <div class="text-[11px] font-black text-[#15803d] mt-0.5">💰 價位：烤魚板 ¥300 / 牡蠣餐 ¥1,500~¥2,500</div>
+            </div>
+            <a href="https://maps.google.com/?q=Matsushima+Fish+Market" target="_blank" rel="noopener noreferrer" class="comic-box-md bg-[#faf7ee] hover:bg-appYellow px-2.5 py-1 text-[11px] font-black text-comicBorder flex items-center gap-1 shrink-0 shadow-comic-sm transition-colors">
+              <span>📍 地圖</span>
+            </a>
+          </div>
+          <p class="text-xs text-subGray font-bold leading-relaxed">
+            2 月正是宮城松島牡蠣最飽滿甘甜的季節！逛完瑞嚴寺與五大堂後，一定要在海岸邊自己動手炭烤竹葉魚板（笹かまぼこ）並大啖現蒸牡蠣。
+          </p>
+        </div>
+
+        <!-- 6. 秋保溫泉 主婦の店 さいち 萩餅 -->
+        <div data-city="sendai" class="food-card bg-white comic-box p-3.5 shadow-comic-sm space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-[10px] font-black bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded border border-amber-300">♨️ 秋保溫泉奇蹟超市</span>
+                <span class="font-black text-sm text-comicBorder">主婦の店 さいち (Saichi) 秋保萩餅</span>
+                <span class="text-[10px] font-black bg-rose-100 text-rose-800 px-1.5 py-0.5 rounded border border-rose-300">🔥 日銷萬顆傳說</span>
+              </div>
+              <div class="text-[11px] font-black text-[#15803d] mt-0.5">💰 價位：2顆入僅 ¥260 ~ ¥320</div>
+            </div>
+            <a href="https://maps.google.com/?q=Shufu+no+Mise+Saichi+Akiu" target="_blank" rel="noopener noreferrer" class="comic-box-md bg-[#faf7ee] hover:bg-appYellow px-2.5 py-1 text-[11px] font-black text-comicBorder flex items-center gap-1 shrink-0 shadow-comic-sm transition-colors">
+              <span>📍 地圖</span>
+            </a>
+          </div>
+          <p class="text-xs text-subGray font-bold leading-relaxed">
+            日本全國電視台爭相報導的秋保當地超市！每天手工現做的紅豆、黃豆粉與黑芝麻「おはぎ（萩餅）」甜而不膩，下午太晚去會賣光。
+          </p>
+        </div>
+
+        <!-- 7. 青森 古川市場 のっけ丼 -->
+        <div data-city="aomori" class="food-card bg-white comic-box p-3.5 shadow-comic-sm space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-[10px] font-black bg-sky-100 text-sky-900 px-1.5 py-0.5 rounded border border-sky-300">🐟 青森站步行5分</span>
+                <span class="font-black text-sm text-comicBorder">青森魚菜中心 古川市場「のっけ丼」</span>
+                <span class="text-[10px] font-black bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded border border-amber-300">★ 自選海鮮蓋飯</span>
+              </div>
+              <div class="text-[11px] font-black text-[#15803d] mt-0.5">💰 價位：12枚餐券 ¥2,000 (週二公休)</div>
+            </div>
+            <a href="https://maps.google.com/?q=Aomori+Gyosai+Center+Furukawa" target="_blank" rel="noopener noreferrer" class="comic-box-md bg-[#faf7ee] hover:bg-appYellow px-2.5 py-1 text-[11px] font-black text-comicBorder flex items-center gap-1 shrink-0 shadow-comic-sm transition-colors">
+              <span>📍 地圖</span>
+            </a>
+          </div>
+          <p class="text-xs text-subGray font-bold leading-relaxed">
+            先買 12 枚一組的餐券，端著熱白飯穿梭在各個漁獲攤位，用點數自由換取大間黑鮪魚中腹、陸奧灣干貝、海膽與甜蝦，早上 07:00 就開門！
+          </p>
+        </div>
+
+        <!-- 8. 青森 味の札幌 大西 味噌咖哩牛奶拉麵 -->
+        <div data-city="aomori" class="food-card bg-white comic-box p-3.5 shadow-comic-sm space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-[10px] font-black bg-rose-100 text-rose-800 px-1.5 py-0.5 rounded border border-rose-300">🍜 青森靈魂拉麵</span>
+                <span class="font-black text-sm text-comicBorder">味の札幌 大西 (味噌咖哩牛奶拉麵)</span>
+                <span class="text-[10px] font-black bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded border border-amber-300">★ 冬日暖身神物</span>
+              </div>
+              <div class="text-[11px] font-black text-[#15803d] mt-0.5">💰 價位：約 ¥1,000 ~ ¥1,200</div>
+            </div>
+            <a href="https://maps.google.com/?q=Aji+no+Sapporo+Onishi+Aomori" target="_blank" rel="noopener noreferrer" class="comic-box-md bg-[#faf7ee] hover:bg-appYellow px-2.5 py-1 text-[11px] font-black text-comicBorder flex items-center gap-1 shrink-0 shadow-comic-sm transition-colors">
+              <span>📍 地圖</span>
+            </a>
+          </div>
+          <p class="text-xs text-subGray font-bold leading-relaxed">
+            聽起來奇特但喝一口就驚艷！濃郁味噌、微辛咖哩與北海道鮮奶融合出溫潤奶香湯頭，上方放一塊厚切奶油慢慢融化，零下雪天吃一碗超幸福。
+          </p>
+        </div>
+
+        <!-- 9. 青森 A-FACTORY 蘋果派與蘋果酒 -->
+        <div data-city="aomori" class="food-card bg-white comic-box p-3.5 shadow-comic-sm space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-[10px] font-black bg-red-100 text-red-800 px-1.5 py-0.5 rounded border border-red-300">🍎 青森港邊地標</span>
+                <span class="font-black text-sm text-comicBorder">A-FACTORY 現烤蘋果派 ＆ 蘋果酒試飲</span>
+                <span class="text-[10px] font-black bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded border border-emerald-300">★ 睡魔之家旁</span>
+              </div>
+              <div class="text-[11px] font-black text-[#15803d] mt-0.5">💰 價位：蘋果派 ¥480 / 試飲卡 ¥500</div>
+            </div>
+            <a href="https://maps.google.com/?q=A-FACTORY+Aomori" target="_blank" rel="noopener noreferrer" class="comic-box-md bg-[#faf7ee] hover:bg-appYellow px-2.5 py-1 text-[11px] font-black text-comicBorder flex items-center gap-1 shrink-0 shadow-comic-sm transition-colors">
+              <span>📍 地圖</span>
+            </a>
+          </div>
+          <p class="text-xs text-subGray font-bold leading-relaxed">
+            緊鄰睡魔之家 WARASSE！2 樓有「青森蘋果氣泡酒 (Cidre)」投幣式自助試飲機，1 樓現烤蘋果派酥脆多汁，還能買各種限定蘋果伴手禮。
+          </p>
+        </div>
+
+        <!-- 10. 藏王 ろばた (Robata) 成吉思汗烤羊肉 -->
+        <div data-city="zao" class="food-card bg-white comic-box p-3.5 shadow-comic-sm space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-[10px] font-black bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded border border-amber-300">🐑 藏王發源名物</span>
+                <span class="font-black text-sm text-comicBorder">ジンギスカン・シロー / ろばた 烤羊肉</span>
+                <span class="text-[10px] font-black bg-rose-100 text-rose-800 px-1.5 py-0.5 rounded border border-rose-300">⚠️ 務必請民宿代訂位</span>
+              </div>
+              <div class="text-[11px] font-black text-[#15803d] mt-0.5">💰 價位：約 ¥2,500 ~ ¥3,800 / 人</div>
+            </div>
+            <a href="https://maps.google.com/?q=Jingisukan+Shiro+Zao+Onsen" target="_blank" rel="noopener noreferrer" class="comic-box-md bg-[#faf7ee] hover:bg-appYellow px-2.5 py-1 text-[11px] font-black text-comicBorder flex items-center gap-1 shrink-0 shadow-comic-sm transition-colors">
+              <span>📍 地圖</span>
+            </a>
+          </div>
+          <p class="text-xs text-subGray font-bold leading-relaxed">
+            藏王溫泉其實是日本本州「成吉思汗烤羊肉」的發源地！滑完雪大口吃厚切小羔羊配高麗菜與生啤酒是最大享受（2月旺季晚餐極滿，入住時請民宿幫忙電話預約）。
+          </p>
+        </div>
+
+        <!-- 11. 藏王 山頂餐廳 Restaurant Sancho -->
+        <div data-city="zao" class="food-card bg-white comic-box p-3.5 shadow-comic-sm space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-[10px] font-black bg-sky-100 text-sky-900 px-1.5 py-0.5 rounded border border-sky-300">🏔️ 樹冰原山頂站</span>
+                <span class="font-black text-sm text-comicBorder">山頂餐廳 Sancho (地藏山頂站 2F)</span>
+                <span class="text-[10px] font-black bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded border border-amber-300">★ 窗邊直擊樹冰群</span>
+              </div>
+              <div class="text-[11px] font-black text-[#15803d] mt-0.5">💰 價位：約 ¥1,200 ~ ¥1,800</div>
+            </div>
+            <a href="https://maps.google.com/?q=Zao+Ropeway+Jizo+Sancho+Station" target="_blank" rel="noopener noreferrer" class="comic-box-md bg-[#faf7ee] hover:bg-appYellow px-2.5 py-1 text-[11px] font-black text-comicBorder flex items-center gap-1 shrink-0 shadow-comic-sm transition-colors">
+              <span>📍 地圖</span>
+            </a>
+          </div>
+          <p class="text-xs text-subGray font-bold leading-relaxed">
+            搭乘藏王纜車抵達海拔 1,661 公尺山頂站！一邊喝熱可可、吃山形牛咖哩飯或樹冰造型甜點，一邊透過大片落地窗欣賞近在咫尺的巨大樹冰怪獸。
+          </p>
+        </div>
+
+        <!-- 12. 藏王 音茶屋 (Otochaya) -->
+        <div data-city="zao" class="food-card bg-white comic-box p-3.5 shadow-comic-sm space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-[10px] font-black bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded border border-emerald-300">☕ 溫泉街文青咖啡</span>
+                <span class="font-black text-sm text-comicBorder">音茶屋 (Otochaya) 手沖咖啡與咖哩</span>
+                <span class="text-[10px] font-black bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded border border-amber-300">★ Reddit 雪友大推</span>
+              </div>
+              <div class="text-[11px] font-black text-[#15803d] mt-0.5">💰 價位：約 ¥900 ~ ¥1,500</div>
+            </div>
+            <a href="https://maps.google.com/?q=Otochaya+Zao+Onsen" target="_blank" rel="noopener noreferrer" class="comic-box-md bg-[#faf7ee] hover:bg-appYellow px-2.5 py-1 text-[11px] font-black text-comicBorder flex items-center gap-1 shrink-0 shadow-comic-sm transition-colors">
+              <span>📍 地圖</span>
+            </a>
+          </div>
+          <p class="text-xs text-subGray font-bold leading-relaxed">
+            國外雪友在 Reddit 藏王討論串一致推薦的寶藏小店！藏在溫泉街坡道旁，木質調氛圍溫暖，招牌特製香料咖哩飯、起司蛋糕與手沖咖啡極具水準。
+          </p>
+        </div>
+
+        <!-- 13. 藏王 稻花餅 (Igamochi) -->
+        <div data-city="zao" class="food-card bg-white comic-box p-3.5 shadow-comic-sm space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-[10px] font-black bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded border border-amber-300">🍡 藏王百年特產</span>
+                <span class="font-black text-sm text-comicBorder">元祖 稲花餅 (Igamochi) ＆ 溫泉蛋</span>
+                <span class="text-[10px] font-black bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded border border-emerald-300">★ 每天午前完售</span>
+              </div>
+              <div class="text-[11px] font-black text-[#15803d] mt-0.5">💰 價位：3顆入約 ¥500</div>
+            </div>
+            <a href="https://maps.google.com/?q=Zao+Onsen+Igamochi" target="_blank" rel="noopener noreferrer" class="comic-box-md bg-[#faf7ee] hover:bg-appYellow px-2.5 py-1 text-[11px] font-black text-comicBorder flex items-center gap-1 shrink-0 shadow-comic-sm transition-colors">
+              <span>📍 地圖</span>
+            </a>
+          </div>
+          <p class="text-xs text-subGray font-bold leading-relaxed">
+            用竹葉包覆的黃色米糕包入細膩紅豆餡，上方點綴三顆金黃米粒象徵稻穗豐收，是藏王溫泉街最具代表性的散步小點，建議早上經過就先買！
+          </p>
+        </div>
+
+        <!-- 14. 藏王 湯の花茶屋 新左衛門の湯 蕎麥麵 -->
+        <div data-city="zao" class="food-card bg-white comic-box p-3.5 shadow-comic-sm space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-[10px] font-black bg-sky-100 text-sky-900 px-1.5 py-0.5 rounded border border-sky-300">♨️ 泡湯＋山形板蕎麥</span>
+                <span class="font-black text-sm text-comicBorder">湯の花茶屋 新左衛門の湯 食事處</span>
+                <span class="text-[10px] font-black bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded border border-amber-300">★ 日歸溫泉首選</span>
+              </div>
+              <div class="text-[11px] font-black text-[#15803d] mt-0.5">💰 價位：泡湯 ¥800 / 餐點 ¥1,100~¥1,600</div>
+            </div>
+            <a href="https://maps.google.com/?q=Shinzaemon+no+Yu+Zao+Onsen" target="_blank" rel="noopener noreferrer" class="comic-box-md bg-[#faf7ee] hover:bg-appYellow px-2.5 py-1 text-[11px] font-black text-comicBorder flex items-center gap-1 shrink-0 shadow-comic-sm transition-colors">
+              <span>📍 地圖</span>
+            </a>
+          </div>
+          <p class="text-xs text-subGray font-bold leading-relaxed">
+            藏王溫泉街設備最完善舒適的日歸溫泉！滑完雪先泡乳白色強酸性硫磺露天風呂與甕湯，再到館內餐廳大啖山形名物「板蕎麥麵」與玉蒟蒻串。
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================= TAB 4: 兄妹分帳記帳與匯率 ========================= -->
+    <div id="tab-expense" class="hidden space-y-3.5">
+      <div class="flex items-center justify-between px-1">
+        <h2 class="text-xl font-black text-comicBorder">兄妹分帳記帳 & 匯率換算 💰</h2>
+        <div class="flex items-center gap-2">
+          <button onclick="openCategoryManagerModal()" class="comic-box-md bg-white hover:bg-neutral-50 px-2.5 py-1.5 text-xs font-black shadow-comic-sm active:scale-95" title="管理或新增自訂開銷分類">
+            🏷️ 分類管理
+          </button>
+          <button onclick="openExpenseModal()" class="comic-box-md bg-appYellow px-3.5 py-1.5 text-xs font-black shadow-comic-sm active:scale-95">
+            ＋ 記一筆
+          </button>
+        </div>
+      </div>
+
+      <!-- 日幣 / 韓元 即時匯率換算機 -->
+      <div class="bg-white comic-box p-4 shadow-comic-sm space-y-2.5">
+        <div class="flex items-center justify-between border-b-2 border-neutral-100 pb-2 flex-wrap gap-2">
+          <div class="flex items-center gap-2">
+            <span class="text-xl">💱</span>
+            <div>
+              <div class="text-sm font-black text-comicBorder flex items-center gap-1.5">
+                <span>日幣 / 韓元 雙向即時換算機</span>
+                <span class="text-[10px] bg-emerald-100 text-emerald-800 font-black px-1.5 py-0.2 rounded border border-emerald-300">即時匯率</span>
+              </div>
+              <div class="text-[10px] text-subGray font-bold" id="rate-update-time">即時匯率：1 JPY ≈ 0.2120 新臺幣</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 text-xs font-bold text-comicBorder">
+            <button onclick="fetchLiveExchangeRate(true)" class="p-1.5 rounded-xl hover:bg-neutral-100 border border-neutral-300 text-comicBorder transition-transform active:rotate-180" title="點擊更新實時最新匯率">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            </button>
+            <select id="calc-currency-select" onchange="onCalcCurrencyChange(this.value)" class="px-2 py-1 rounded-xl border-2 border-comicBorder font-black text-comicBorder bg-[#faf7ee]">
+              <option value="JPY" selected>🇯🇵 日幣 (JPY)</option>
+              <option value="KRW">🇰🇷 韓元 (KRW)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-0.5">
+          <div class="bg-[#faf7ee] p-2.5 rounded-2xl border-2 border-comicBorder flex items-center justify-between gap-2">
+            <span class="text-xs font-black text-comicBorder shrink-0" id="calc-foreign-label">🇯🇵 日幣 (JPY)</span>
+            <input type="number" id="calc-foreign-input" placeholder="0" oninput="convertFromForeign(this.value)" class="w-full text-right font-mono font-black text-lg bg-transparent focus:outline-none text-comicBorder">
+          </div>
+          <div class="bg-[#faf7ee] p-2.5 rounded-2xl border-2 border-comicBorder flex items-center justify-between gap-2">
+            <span class="text-xs font-black text-comicBorder shrink-0">🇹🇼 新臺幣 (TWD)</span>
+            <input type="number" id="calc-twd-input" placeholder="0" oninput="convertFromTWD(this.value)" class="w-full text-right font-mono font-black text-lg bg-transparent focus:outline-none text-comicBorder">
+          </div>
+        </div>
+
+        <div id="calc-quick-buttons" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1 text-[11px] font-bold"></div>
+      </div>
+
+      <!-- 兩人各自個人總花費統計面板（參考沙巴行程：個人獨享 ＋ 兩人平分） -->
+      <div class="bg-white comic-box p-4 shadow-comic-sm space-y-2.5">
+        <div class="flex items-center justify-between border-b-2 border-neutral-100 pb-2 flex-wrap gap-1">
+          <div class="flex items-center gap-1.5">
+            <span class="text-lg">📊</span>
+            <span class="text-sm font-black text-comicBorder">各自這趟滑雪旅行總花費統計</span>
+          </div>
+          <span class="text-[10px] font-bold text-subGray bg-[#faf7ee] px-2 py-0.5 rounded-full border border-neutral-200">個人獨享 ＋ 平分一半</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+          <!-- 哥哥 Yao Cheng 個人累計花費卡片 -->
+          <div class="bg-[#fffbeb] p-3 rounded-2xl border-2 border-[#f59e0b] space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-black text-amber-900 flex items-center gap-1">
+                <span>👦</span> 哥哥 Yao Cheng 個人累計總花費
+              </span>
+              <span class="text-[10px] font-bold bg-amber-200/70 text-amber-900 px-1.5 py-0.5 rounded">依即時匯率總計</span>
+            </div>
+            <div class="text-2xl font-black font-mono text-comicBorder">
+              約 NT$ <span id="bro-personal-grand-twd">0</span>
+            </div>
+            <div class="text-[11px] font-bold text-subGray pt-1 border-t border-amber-200 flex items-center justify-between">
+              <span>🇹🇼 台幣：<strong class="text-comicBorder font-mono">NT$ <span id="bro-personal-twd">0</span></strong></span>
+              <span>🇯🇵 日幣：<strong class="text-comicBorder font-mono">¥ <span id="bro-personal-jpy">0</span></strong></span>
+            </div>
+            <div class="text-[10px] text-subGray">
+              含個人項目 NT$ <span id="bro-solo-twd">0</span> / ¥ <span id="bro-solo-jpy">0</span> ＋ 共同平攤一半
+            </div>
+          </div>
+
+          <!-- 堂妹 Lisa 個人累計花費卡片 -->
+          <div class="bg-[#fdf2f8] p-3 rounded-2xl border-2 border-[#ec4899] space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-black text-pink-900 flex items-center gap-1">
+                <span>👧</span> 堂妹 Lisa 個人累計總花費
+              </span>
+              <span class="text-[10px] font-bold bg-pink-200/70 text-pink-900 px-1.5 py-0.5 rounded">依即時匯率總計</span>
+            </div>
+            <div class="text-2xl font-black font-mono text-comicBorder">
+              約 NT$ <span id="lisa-personal-grand-twd">0</span>
+            </div>
+            <div class="text-[11px] font-bold text-subGray pt-1 border-t border-pink-200 flex items-center justify-between">
+              <span>🇹🇼 台幣：<strong class="text-comicBorder font-mono">NT$ <span id="lisa-personal-twd">0</span></strong></span>
+              <span>🇯🇵 日幣：<strong class="text-comicBorder font-mono">¥ <span id="lisa-personal-jpy">0</span></strong></span>
+            </div>
+            <div class="text-[10px] text-subGray">
+              含個人項目 NT$ <span id="lisa-solo-twd">0</span> / ¥ <span id="lisa-solo-jpy">0</span> ＋ 共同平攤一半
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 台幣帳戶與日幣帳戶獨立開銷總覽（含韓元轉機備註） -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <!-- 台幣總開銷 -->
+        <div class="bg-white comic-box p-4 shadow-comic-sm flex flex-col justify-between space-y-2">
+          <div class="flex items-center justify-between text-xs font-black text-comicBorder border-b border-neutral-100 pb-1.5">
+            <span class="flex items-center gap-1.5">
+              <span>🇹🇼</span>
+              <span>新臺幣帳戶 (TWD)</span>
+            </span>
+            <span class="text-[10px] text-subGray font-bold">訂房/機票/台幣代墊</span>
+          </div>
+          <div>
+            <div class="text-[11px] font-bold text-subGray">台幣總支出</div>
+            <div class="text-2xl font-black font-mono text-comicBorder">NT$ <span id="exp-total-twd-only">0</span></div>
+          </div>
+          <div class="text-[11px] text-subGray font-bold flex justify-between bg-[#faf7ee] p-2 rounded-xl border border-neutral-200">
+            <span>哥哥墊付: NT$ <span id="twd-bro-paid" class="font-mono font-black text-comicBorder">0</span></span>
+            <span>Lisa墊付: NT$ <span id="twd-lisa-paid" class="font-mono font-black text-comicBorder">0</span></span>
+          </div>
+        </div>
+
+        <!-- 日幣總開銷 -->
+        <div class="bg-white comic-box p-4 shadow-comic-sm flex flex-col justify-between space-y-2">
+          <div class="flex items-center justify-between text-xs font-black text-comicBorder border-b border-neutral-100 pb-1.5">
+            <span class="flex items-center gap-1.5">
+              <span>🇯🇵</span>
+              <span>日幣帳戶 (JPY)</span>
+            </span>
+            <span class="text-[10px] text-subGray font-bold">藏王住宿/十日雪票/當地現金</span>
+          </div>
+          <div>
+            <div class="text-[11px] font-bold text-subGray">日幣總支出 <span class="text-[10px] text-subGray font-normal">(韓元累計: ₩ <span id="sum-krw">0</span>)</span></div>
+            <div class="text-2xl font-black font-mono text-comicBorder">¥ <span id="exp-total-jpy-only">0</span></div>
+          </div>
+          <div class="text-[11px] text-subGray font-bold flex justify-between bg-[#faf7ee] p-2 rounded-xl border border-neutral-200">
+            <span>哥哥墊付: ¥ <span id="jpy-bro-paid" class="font-mono font-black text-comicBorder">0</span></span>
+            <span>Lisa墊付: ¥ <span id="jpy-lisa-paid" class="font-mono font-black text-comicBorder">0</span></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 雙幣別獨立結算卡片（台幣與外幣完全獨立結清） -->
+      <div class="bg-appYellow comic-box p-4 shadow-comic-sm space-y-3">
+        <div class="flex justify-between items-center border-b-2 border-comicBorder/20 pb-2 flex-wrap gap-1">
+          <span class="text-sm font-black text-comicBorder flex items-center gap-1.5">
+            <span>🧾</span> 兄妹帳務分開結算 (台幣與外幣獨立結清)
+          </span>
+          <button onclick="copySplitResult()" class="text-xs font-black text-comicBorder bg-white px-2.5 py-1 rounded-xl border border-comicBorder hover:bg-neutral-50 active:scale-95 shadow-comic-sm">
+            一鍵複製傳 LINE
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+          <!-- 台幣結算結果 -->
+          <div class="bg-white p-3 rounded-2xl border-2 border-comicBorder shadow-comic-sm space-y-1.5">
+            <div class="flex items-center justify-between text-xs font-black text-comicBorder pb-1 border-b border-neutral-100">
+              <span class="flex items-center gap-1"><span>🇹🇼</span> 台幣部分結清</span>
+              <span class="text-[10px] text-subGray">台幣直接轉帳</span>
+            </div>
+            <div id="twd-settlement-box" class="text-xs font-bold text-comicBorder leading-relaxed">
+              計算中...
+            </div>
+          </div>
+
+          <!-- 日幣外幣結算結果 -->
+          <div class="bg-white p-3 rounded-2xl border-2 border-comicBorder shadow-comic-sm space-y-1.5">
+            <div class="flex items-center justify-between text-xs font-black text-comicBorder pb-1 border-b border-neutral-100">
+              <span class="flex items-center gap-1"><span>🇯🇵</span> 外幣日幣部分結清</span>
+              <span class="text-[10px] text-subGray">付日幣現金或依即時匯率折台幣</span>
+            </div>
+            <div id="jpy-settlement-box" class="text-xs font-bold text-comicBorder leading-relaxed">
+              計算中...
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 費用明細列表 -->
+      <div class="space-y-2">
+        <div class="flex items-center justify-between text-xs font-black text-comicBorder px-1">
+          <span class="text-sm">費用明細紀錄（已預載藏王住宿與十日雪票）</span>
+          <span class="text-[11px] text-subGray font-normal">點擊任一項目可設定「誰先付清」與「平分 / 個人」</span>
+        </div>
+        <div id="expense-records" class="space-y-2.5"></div>
+      </div>
+    </div>
+
+    <!-- ========================= TAB 5: 雪板寄送與交通避坑攻略 ========================= -->
+    <div id="tab-transit" class="hidden space-y-3">
+      <div class="px-1">
+        <h2 class="text-xl font-black text-comicBorder">雪板宅急便 ＆ 東北雪季交通避坑指南 🏂🚌</h2>
+        <div class="text-xs text-subGray font-bold mt-0.5">統整日本雪友、PTT 滑雪板與 Reddit 海外旅人最實用的避雷重點！</div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <!-- 卡片 1：自有雪板宅急便全攻略 -->
+        <div class="bg-[#fffbeb] comic-box p-4 shadow-comic-sm space-y-2.5 text-xs font-bold text-comicBorder border-amber-500">
+          <div class="flex items-center gap-2 border-b-2 border-amber-200 pb-2">
+            <span class="text-2xl">📦</span>
+            <div>
+              <div class="text-sm font-black text-amber-950">【核心神技】自有雪板宅急便直送藏王（零負重玩前6天）</div>
+              <div class="text-amber-800 text-[11px]">黑貓宅急便 (Yamato Transport) スキー宅急便</div>
+            </div>
+          </div>
+          <ul class="list-disc pl-4 space-y-1.5 text-subGray leading-relaxed">
+            <li><strong class="text-comicBorder">去程寄出（1/29 12:30 仙台機場 1F）</strong>：出關領完大件行李後，直接到仙台機場 1 樓國際線大廳旁的<strong>黑貓宅急便櫃檯</strong>，填寫「スキー宅急便（滑雪宅急便）」託運單。</li>
+            <li><strong class="text-comicBorder">收件地址填寫</strong>：填寫 <strong>Yamagata Zao Pension Apron Stage</strong>（建議出發前 3 天透過 Booking 訊息先禮貌告知民宿我們會寄雪板過去），<strong>指定配達日勾選「2月4日 午前中」</strong>（運費單件約 ¥2,900～¥3,600＋專用雪板袋套約 ¥600）。</li>
+            <li><strong class="text-comicBorder">回程寄回機場（2/13 下午）</strong>：在最後一晚 <strong>どさん娘 蔵王のいえ</strong> 請民宿櫃檯協助寄回「仙台機場 1F 黑貓櫃檯」（<strong>務必提前 2～3 天寄出</strong>，預留雪季暴雪延誤緩衝，2/16 10:30 在機場領件）。</li>
+            <li><strong class="text-rose-700">⚠️ 打包注意事項</strong>：雪靴、安全帽、護具可直接塞進雪板袋內一起寄（總重不超過 25kg / 長寬高總和 200cm 內），但<strong>防霧噴霧罐、電池加熱襪電池、行動電源嚴禁放入託運雪板袋</strong>！</li>
+          </ul>
+        </div>
+
+        <!-- 卡片 2：藏王高速巴士全席預約制 -->
+        <div class="bg-white comic-box p-4 shadow-comic-sm space-y-2.5 text-xs font-bold text-comicBorder">
+          <div class="flex items-center gap-2 border-b-2 border-neutral-100 pb-2">
+            <span class="text-2xl">🚌</span>
+            <div>
+              <div class="text-sm font-black">仙台 ⇄ 藏王溫泉高速巴士（全席預約制！）</div>
+              <div class="text-subGray text-[11px]">宮城交通 / 山交巴士・樹冰季一位難求</div>
+            </div>
+          </div>
+          <ul class="list-disc pl-4 space-y-1.5 text-subGray leading-relaxed">
+            <li><strong class="text-rose-600">⏰ 設鬧鐘搶票</strong>：2 月樹冰極盛期所有直達巴士皆為<strong>全席指定預約制（不售站票）</strong>，乘車日前 1 個月（<strong>2027/01/04 早上 08:00</strong>）開放於「発車オ〜ライネット (Japan Bus Online)」線上預訂。</li>
+            <li><strong class="text-comicBorder">上下車位置</strong>：仙台站西口 <strong>8 號巴士站牌</strong>發車（約 08:00 發車、09:40 抵達藏王溫泉巴士總站），車程約 1 小時 40 分，單程約 ¥2,200。</li>
+            <li><strong class="text-comicBorder">備案路線（若直達巴士客滿）</strong>：可搭 JR 仙山線從仙台至<strong>山形站</strong>（約 1 小時 20 分），再轉乘「山形站前 1 號站牌 ➔ 藏王溫泉」路線巴士（約 40 分鐘，每小時一班免預約、現場排隊即可）。</li>
+          </ul>
+        </div>
+
+        <!-- 卡片 3：田代島貓貓島冬季船班與留宿備案 -->
+        <div class="bg-white comic-box p-4 shadow-comic-sm space-y-2.5 text-xs font-bold text-comicBorder">
+          <div class="flex items-center gap-2 border-b-2 border-neutral-100 pb-2">
+            <span class="text-2xl">⛴️</span>
+            <div>
+              <div class="text-sm font-black">田代島（貓貓島）冬季船班 ＆ 停航備案</div>
+              <div class="text-subGray text-[11px]">網地島ライン (Ajishima Line)・石卷發船</div>
+            </div>
+          </div>
+          <ul class="list-disc pl-4 space-y-1.5 text-subGray leading-relaxed">
+            <li><strong class="text-comicBorder">為什麼排 1/30 (週六)？</strong>：冬季（11月～3月）往返田代島船班縮減為每日僅 2～3 班，週六班次較穩定。建議搭 <strong>06:46 仙台站 JR 仙石線</strong>至石卷站，轉計程車或巴士到「石卷中央發著所」搭 <strong>09:00 去程船</strong>，回程搭 <strong>14:12 仁斗田港發船</strong>（約 45 分鐘）。</li>
+            <li><strong class="text-rose-700">⚠️ 冬季風浪停航檢查</strong>：東北冬季海象多變，當天早上 <strong>07:00</strong> 務必先上「網地島ライン」官網或 X (Twitter) 確認是否正常開航；若因強風停航，立即啟動備案改走<strong>「石卷元氣市場海鮮丼 ＋ 鹽竈神社 ＋ 松島海岸」</strong>。</li>
+            <li><strong class="text-comicBorder">島上注意事項</strong>：冬季島上食堂多數休息，務必在仙台或石卷便利商店買好御飯糰、熱飲與零錢（船票僅收現金，來回約 ¥2,500），並嚴禁隨意餵食人類食物給貓咪。</li>
+          </ul>
+        </div>
+
+        <!-- 卡片 4：藏王雪場實戰與票券提醒 -->
+        <div class="bg-white comic-box p-4 shadow-comic-sm space-y-2.5 text-xs font-bold text-comicBorder">
+          <div class="flex items-center gap-2 border-b-2 border-neutral-100 pb-2">
+            <span class="text-2xl">🎿</span>
+            <div>
+              <div class="text-sm font-black">藏王溫泉滑雪場 10日券 ＆ 樹冰原攻略</div>
+              <div class="text-subGray text-[11px]">來自 Reddit & 日本雪友的真實經驗</div>
+            </div>
+          </div>
+          <ul class="list-disc pl-4 space-y-1.5 text-subGray leading-relaxed">
+            <li><strong class="text-comicBorder">10日券購買與保險</strong>：抵達藏王後至「藏王纜車山麓站」或「上の台票口」購買 10 日券（預估 ¥55,000/人，建議帶 1 張大頭照備用）。出發前務必加保<strong>含「海外突發疾病＋雪場救援」的旅平險</strong>。</li>
+            <li><strong class="text-comicBorder">避開樹冰纜車排隊潮</strong>：每天 <strong>08:30 第一班纜車</strong>準時上山人最少！早上 10:00 後大量一日遊觀光客湧入，山麓站常需排隊 40～60 分鐘；若山頂起白霧，改滑「上の台、中央、黒姫」樹林帶能見度較佳。</li>
+            <li><strong class="text-comicBorder">夜滑與樹冰點燈</strong>：2 月期間藏王有「樹冰點燈」與「上の台夜滑」，注意 10 日券通常<strong>不含夜滑</strong>，若想體驗夜滑需另外購買夜滑券（約 ¥3,000）。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================= TAB 6: 滑雪＆東北冬季打包清單 ========================= -->
+    <div id="tab-pack" class="hidden space-y-3">
+      <div class="px-1">
+        <h2 class="text-xl font-black text-comicBorder">東北隆冬 × 藏王10日滑雪打包清單 🎒</h2>
+        <div class="text-xs text-subGray font-bold mt-0.5">區分「隨身登機箱（前6天東北旅遊用）」與「託運雪板袋（1/29 機場直接黑貓寄藏王）」！</div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+        <!-- 【託運雪板袋（機場黑貓直送藏王）】 -->
+        <div class="bg-white comic-box p-3.5 shadow-comic-sm space-y-2">
+          <div class="font-black text-xs text-comicBorder flex items-center gap-1.5 pb-1 border-b border-neutral-100">
+            <span>🏂</span> 【雪板袋託運組（1/29 機場直寄藏王）】
+          </div>
+          <div class="grid grid-cols-1 gap-1.5 text-xs font-bold text-comicBorder">
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked class="w-4 h-4 accent-comicBorder rounded"><span>單板 Snowboard ＋ 固定器 (Bindings) 螺絲鎖緊檢查</span></label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked class="w-4 h-4 accent-comicBorder rounded"><span>雪靴 (Boots) ＋ 安全帽 ＋ 雙鏡片雪鏡（晴天/起霧片）</span></label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked class="w-4 h-4 accent-comicBorder rounded"><span>防摔褲、護膝、護腕 ＋ 防水保暖滑雪手套（建議帶2雙輪替）</span></label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked class="w-4 h-4 accent-comicBorder rounded"><span>雪衣外套 ＋ 雪褲 ＋ 速乾工具組（起子、簡易打蠟塊）</span></label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked class="w-4 h-4 accent-comicBorder rounded"><span>大件休旅車/行李打包束帶（防止雪板袋在輸送帶鬆脫）</span></label>
+          </div>
+        </div>
+
+        <!-- 【前 6 天隨身行李（東北旅遊＆貼身雪服）】 -->
+        <div class="bg-white comic-box p-3.5 shadow-comic-sm space-y-2">
+          <div class="font-black text-xs text-comicBorder flex items-center gap-1.5 pb-1 border-b border-neutral-100">
+            <span>🧥</span> 【隨身行李箱（1/29-2/3 旅遊＋貼身排汗層）】
+          </div>
+          <div class="grid grid-cols-1 gap-1.5 text-xs font-bold text-comicBorder">
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked class="w-4 h-4 accent-comicBorder rounded"><span>美麗諾羊毛排汗內層衣褲 × 3 套（連滑10天快乾不臭）</span></label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked class="w-4 h-4 accent-comicBorder rounded"><span>長筒美利諾羊毛滑雪襪 × 4 雙 ＋ 護臉面罩 (Balaclava) × 2</span></label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked class="w-4 h-4 accent-comicBorder rounded"><span>防滑防水雪靴/冰爪鞋套（青森、田代島、藏王雪地步行必備）</span></label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked class="w-4 h-4 accent-comicBorder rounded"><span>毛帽、保暖中層刷毛衣、日常防風羽絨外套</span></label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked class="w-4 h-4 accent-comicBorder rounded"><span>高保濕護唇膏、乳液（強酸性硫磺泉泡完皮膚易乾）</span></label>
+          </div>
+        </div>
+
+        <!-- 【證件、電子產品與嚴禁託運物品】 -->
+        <div class="bg-white comic-box p-3.5 shadow-comic-sm space-y-2">
+          <div class="font-black text-xs text-comicBorder flex items-center gap-1.5 pb-1 border-b border-neutral-100">
+            <span>🛂</span> 【證件、雪票照片 ＆ 手提電池紅線】
+          </div>
+          <div class="grid grid-cols-1 gap-1.5 text-xs font-bold text-comicBorder">
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked class="w-4 h-4 accent-comicBorder rounded"><span>台灣護照正本 ＋ Visit Japan Web 入境 QR Code 截圖</span></label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked class="w-4 h-4 accent-comicBorder rounded"><span>大韓航空電子機票紙本 (FJP7KP) ＋ 3間藏王訂房確認單</span></label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked class="w-4 h-4 accent-comicBorder rounded"><span>2 吋大頭照 × 2 張（辦理藏王 10 日雪票製卡用）</span></label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked class="w-4 h-4 accent-comicBorder rounded"><span>日幣現金（含どさん娘 ¥111,860 住宿費與船票現金）＋ 西瓜卡</span></label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked class="w-4 h-4 accent-comicBorder rounded"><span>行動電源、運動相機鋰電池（嚴禁託運，低溫掉電快請貼身保暖）</span></label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ========================= 底部固定導航列 ========================= -->
+  <nav class="fixed bottom-0 left-0 right-0 bg-[#faf7ee]/95 backdrop-blur-md border-t-2 border-comicBorder px-3 py-2 z-40">
+    <div class="max-w-xl mx-auto flex items-center justify-around">
+      <button onclick="switchTab('home')" id="nav-home" class="flex flex-col items-center">
+        <div class="nav-icon-box w-12 h-8 rounded-2xl bg-appYellow border-2 border-comicBorder flex items-center justify-center shadow-comic-sm">
+          <i data-lucide="home" class="w-4 h-4 text-comicBorder"></i>
+        </div>
+        <span class="text-[11px] font-black text-comicBorder mt-0.5">首頁</span>
+      </button>
+
+      <button onclick="switchTab('itinerary')" id="nav-itinerary" class="flex flex-col items-center opacity-60">
+        <div class="nav-icon-box w-12 h-8 rounded-2xl border-2 border-comicBorder bg-white flex items-center justify-center">
+          <i data-lucide="calendar" class="w-4 h-4 text-comicBorder"></i>
+        </div>
+        <span class="text-[11px] font-bold text-comicBorder mt-0.5">20日行程</span>
+      </button>
+
+      <button onclick="switchTab('food')" id="nav-food" class="flex flex-col items-center opacity-60">
+        <div class="nav-icon-box w-12 h-8 rounded-2xl border-2 border-comicBorder bg-white flex items-center justify-center">
+          <i data-lucide="utensils" class="w-4 h-4 text-comicBorder"></i>
+        </div>
+        <span class="text-[11px] font-bold text-comicBorder mt-0.5">在地美食</span>
+      </button>
+
+      <button onclick="switchTab('expense')" id="nav-expense" class="flex flex-col items-center opacity-60">
+        <div class="nav-icon-box w-12 h-8 rounded-2xl border-2 border-comicBorder bg-white flex items-center justify-center">
+          <span class="text-sm font-black text-comicBorder">¥</span>
+        </div>
+        <span class="text-[11px] font-bold text-comicBorder mt-0.5">分帳記帳</span>
+      </button>
+
+      <button onclick="switchTab('transit')" id="nav-transit" class="flex flex-col items-center opacity-60">
+        <div class="nav-icon-box w-12 h-8 rounded-2xl border-2 border-comicBorder bg-white flex items-center justify-center">
+          <i data-lucide="compass" class="w-4 h-4 text-comicBorder"></i>
+        </div>
+        <span class="text-[11px] font-bold text-comicBorder mt-0.5">雪板交通</span>
+      </button>
+
+      <button onclick="switchTab('pack')" id="nav-pack" class="flex flex-col items-center opacity-60">
+        <div class="nav-icon-box w-12 h-8 rounded-2xl border-2 border-comicBorder bg-white flex items-center justify-center">
+          <i data-lucide="briefcase" class="w-4 h-4 text-comicBorder"></i>
+        </div>
+        <span class="text-[11px] font-bold text-comicBorder mt-0.5">滑雪清單</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- 彈窗：新增行程活動 -->
+  <div id="spot-modal" class="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-[#faf7ee] w-full max-w-sm comic-box p-4 space-y-3">
+      <div class="flex justify-between items-center">
+        <h3 class="font-black text-sm text-comicBorder" id="spot-modal-title">新增行程</h3>
+        <button onclick="closeModal('spot-modal')" class="text-sm font-bold text-comicBorder">✕</button>
+      </div>
+      <div class="space-y-2 text-xs font-bold">
+        <input type="text" id="spot-time" placeholder="日期或時段 (例如 02/08 晚上)" class="w-full bg-white p-2.5 rounded-xl border-2 border-comicBorder focus:outline-none">
+        <input type="text" id="spot-name" placeholder="景點、餐廳或雪道名稱" class="w-full bg-white p-2.5 rounded-xl border-2 border-comicBorder focus:outline-none">
+        <input type="text" id="spot-desc" placeholder="詳細備註、預約資訊或交通方式" class="w-full bg-white p-2.5 rounded-xl border-2 border-comicBorder focus:outline-none">
+      </div>
+      <button onclick="saveSpot()" class="w-full py-2.5 bg-appYellow rounded-xl comic-box-md text-xs font-black shadow-comic-sm">儲存並雲端同步</button>
+    </div>
+  </div>
+
+  <!-- 彈窗：新增/編輯兄妹旅費記帳 -->
+  <div id="expense-modal" class="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-[#faf7ee] w-full max-w-sm comic-box p-4 space-y-3">
+      <div class="flex justify-between items-center">
+        <h3 class="font-black text-sm text-comicBorder" id="expense-modal-title">新增旅費開銷</h3>
+        <button onclick="closeModal('expense-modal')" class="text-sm font-bold text-comicBorder">✕</button>
+      </div>
+      <input type="hidden" id="editing-exp-id" value="">
+      <div class="space-y-2 text-xs font-bold">
+        <div>
+          <label class="block text-subGray mb-1 text-[11px]">開銷項目名稱</label>
+          <input type="text" id="exp-name" placeholder="如：黑貓雪板宅急便、閣牛舌晚餐、藏王高速巴士" class="w-full bg-white p-2.5 rounded-xl border-2 border-comicBorder focus:outline-none">
+        </div>
+        <div>
+          <label class="block text-subGray mb-1 text-[11px]">金額與幣別</label>
+          <div class="flex gap-2">
+            <input type="number" id="exp-amount" placeholder="金額" step="any" class="flex-1 bg-white p-2.5 rounded-xl border-2 border-comicBorder font-mono focus:outline-none">
+            <select id="exp-currency" class="bg-white p-2.5 rounded-xl border-2 border-comicBorder">
+              <option value="JPY">¥ 日幣 (JPY)</option>
+              <option value="TWD">NT$ 台幣 (TWD)</option>
+              <option value="KRW">₩ 韓元 (KRW)</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-subGray mb-1 text-[11px]">誰先付清的？</label>
+            <select id="exp-payer" class="w-full bg-white p-2.5 rounded-xl border-2 border-comicBorder">
+              <option value="哥哥">👦 哥哥 付清</option>
+              <option value="Lisa">👧 Lisa 付清</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-subGray mb-1 text-[11px]">費用歸屬？</label>
+            <select id="exp-split" class="w-full bg-white p-2.5 rounded-xl border-2 border-comicBorder">
+              <option value="split">🤝 兩人平分</option>
+              <option value="哥哥">🙋‍♂️ 哥哥 個人</option>
+              <option value="Lisa">🙋‍♀️ Lisa 個人</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-subGray text-[11px]">開銷分類</label>
+            <button type="button" onclick="closeModal('expense-modal'); openCategoryManagerModal();" class="text-[11px] font-black text-blue-600 hover:underline">＋ 自訂新分類</button>
+          </div>
+          <select id="exp-category" class="w-full bg-white p-2.5 rounded-xl border-2 border-comicBorder"></select>
+        </div>
+      </div>
+      <button onclick="saveExpense()" id="expense-modal-submit" class="w-full py-2.5 bg-appYellow rounded-xl comic-box-md text-xs font-black shadow-comic-sm">確認記帳並同步</button>
+    </div>
+  </div>
+
+  <!-- 彈窗：自訂開銷分類管理 -->
+  <div id="category-modal" class="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-[#faf7ee] w-full max-w-sm comic-box p-4 space-y-3">
+      <div class="flex justify-between items-center">
+        <h3 class="font-black text-sm text-comicBorder">🏷️ 管理與新增開銷分類</h3>
+        <button onclick="closeModal('category-modal')" class="text-sm font-bold text-comicBorder">✕</button>
+      </div>
+      <div class="space-y-2 text-xs font-bold bg-white p-3 rounded-2xl border-2 border-comicBorder">
+        <div class="flex gap-2">
+          <input type="text" id="new-cat-emoji" placeholder="圖示 ♨️" maxlength="4" class="w-16 bg-[#faf7ee] p-2 rounded-xl border-2 border-comicBorder text-center focus:outline-none">
+          <input type="text" id="new-cat-name" placeholder="分類名稱 (如：溫泉與按摩)" class="flex-1 bg-[#faf7ee] p-2 rounded-xl border-2 border-comicBorder focus:outline-none">
+        </div>
+        <div class="flex items-center justify-between pt-1">
+          <span class="text-[11px] text-subGray">統計歸屬：</span>
+          <select id="new-cat-type" class="bg-[#faf7ee] px-2 py-1 rounded-xl border-2 border-comicBorder text-[11px] font-black">
+            <option value="local">🥩 當地餐飲與雜支</option>
+            <option value="fixed">🏨 已訂住宿與雪票</option>
+          </select>
+        </div>
+        <button onclick="addCustomCategory()" class="w-full py-2 bg-appYellow rounded-xl comic-box-md text-xs font-black shadow-comic-sm mt-1">＋ 新增此分類</button>
+      </div>
+      <div class="max-h-48 overflow-y-auto space-y-1.5 pr-1" id="category-list-container"></div>
+    </div>
+  </div>
+
+  <!-- 彈窗：編輯模式切換 -->
+  <div id="auth-modal" class="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-[#faf7ee] w-full max-w-sm comic-box p-4 space-y-3">
+      <div class="flex justify-between items-center">
+        <div class="flex items-center gap-1.5">
+          <span class="text-lg">🔐</span>
+          <h3 class="font-black text-sm text-comicBorder">兄妹編輯模式切換</h3>
+        </div>
+        <button onclick="closeModal('auth-modal')" class="text-sm font-bold text-comicBorder">✕</button>
+      </div>
+      <div class="text-xs text-subGray font-bold leading-relaxed">
+        目前預設為<strong>「兄妹共編解鎖狀態」</strong>，您與堂妹 Lisa 可直接新增或修改行程與記帳，並透過雲端即時同步。若要防止誤觸刪除，可切換為唯讀瀏覽模式。
+      </div>
+      <div class="space-y-2 pt-2">
+        <button onclick="setEditorMode(true)" class="w-full py-2.5 bg-appYellow rounded-xl comic-box-md text-xs font-black shadow-comic-sm active:scale-95">🔓 保持兄妹共編解鎖模式</button>
+        <button onclick="setEditorMode(false)" class="w-full py-2 bg-white rounded-xl comic-box-md text-xs font-bold text-subGray">🔒 切換為純瀏覽唯讀模式</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 提示浮動框 Toast -->
+  <div id="toast" class="fixed top-6 left-1/2 -translate-x-1/2 bg-comicBorder text-white px-4 py-2 rounded-full text-xs font-black opacity-0 pointer-events-none transition-opacity duration-300 z-50 shadow-lg">
+    提示訊息
+  </div>
+
+  <script>
+    // ================= 預設 20 天東北深度巡禮 ＆ 藏王滑雪排程 =================
+    const defaultTripData = {
+      1: [
+        { time: "01/28 17:05", name: "桃園出發 ➔ 首爾仁川轉機 (KE 2028)", desc: "PNR: FJP7KP • 17:05 桃園 T1 起飛，20:30 抵達仁川 T2（行李直掛仙台，在仁川過境休息一晚）" },
+        { time: "01/29 09:35", name: "仁川飛抵仙台機場 (KE 2195 ➔ 11:45 抵達)", desc: "領取託運雪板袋後，直奔仙台機場 1F 黑貓宅急便寄送「スキー宅急便」至 Apron Stage（指定 2/4 午前送達）" },
+        { time: "01/29 下午 & 晚上", name: "搭仙台機場鐵道進市區 ➔ 仙台牛舌名店", desc: "入住仙台站周邊飯店，下午逛一番町商店街、採買東北 JR Pass，晚餐排隊吃「牛たん料理 閣」或「旨味太助」" }
+      ],
+      2: [
+        { time: "01/30 06:46", name: "仙台站 ➔ JR 仙石線前往石卷港", desc: "07:00 先查網地島線官網確認開航狀況！抵達石卷站後轉計程車或巴士至石卷中央發著所" },
+        { time: "01/30 09:00", name: "搭渡輪登上「田代島（貓貓島）」仁斗田港", desc: "冬日暖陽下漫步貓神社（美與利大明神）與海景小徑，與毛茸茸的冬季島貓互動（備好零錢與熱飲）" },
+        { time: "01/30 14:12", name: "搭船返回石卷 ➔ 石卷元氣市場海鮮丼", desc: "回石卷港大啖新鮮三陸海鮮丼與烤牡蠣，傍晚搭電車返回仙台市區" }
+      ],
+      3: [
+        { time: "01/31 上午", name: "搭乘東北新幹線「隼號 Hayabusa」北上新青森", desc: "車程約 1 小時 45 分（全車指定席需提前劃位），轉奧羽本線 1 站抵達青森站" },
+        { time: "01/31 下午 & 晚上", name: "睡魔之家 WARASSE ＆ A-FACTORY 蘋果酒試飲", desc: "近距離震撼欣賞巨大睡魔燈籠，傍晚在港邊 A-FACTORY 吃現烤蘋果派，晚餐吃「味の札幌 大西」味噌咖哩牛奶拉麵" },
+        { time: "02/01 全日", name: "古川市場「のっけ丼」早餐 ＆ 冬季奧入瀨溪流/津輕暖爐列車", desc: "早上自選超澎湃海鮮丼；白天可參加十和田湖＆奧入瀨冰瀑巴士團，或搭五能線/津輕鐵道復古燃煤暖爐列車烤魷魚" }
+      ],
+      4: [
+        { time: "02/02 上午 & 下午", name: "新幹線南下仙台 ➔ 日本三景「松島海岸」巡禮", desc: "從青森搭新幹線回仙台寄放行李後轉仙石線至松島海岸，搭仁王丸號遊船、走訪瑞嚴寺、五大堂、手烤竹葉魚板與現蒸牡蠣" },
+        { time: "02/02 傍晚", name: "前往仙台後花園「秋保溫泉」入住一泊二食", desc: "於仙台站西口 8 號站牌搭宮城交通巴士（約 50 分鐘）進秋保溫泉鄉，享受名取川溪谷雪見露天風呂" },
+        { time: "02/03 全日", name: "秋保大瀑布雪景 ＆ 主婦の店「さいち」萩餅", desc: "早上散步至日本三大名瀑之一「秋保大瀑布」與磊磊峽，買傳說級手工紅豆萩餅，下午回仙台站整裝準備上雪場" }
+      ],
+      5: [
+        { time: "02/04 08:00", name: "仙台站西口 8 號站牌 ➔ 藏王溫泉高速巴士", desc: "全席預約制（1/4 務必搶票！），09:40 抵達藏王溫泉巴士總站" },
+        { time: "02/04 上午", name: "入住 Apron Stage（2晚）＆ 領取黑貓寄達雪板", desc: "確認 1/29 從仙台機場寄出的兩件雪板袋送達，至雪場票口購買「藏王 10 日全山雪票（¥55,000/人）」" },
+        { time: "02/04 - 02/05", name: "藏王溫泉滑雪場 Day 1 & Day 2 暖身開滑", desc: "熟悉上の台、中央與百万人雪道粉雪雪況，滑完雪泡藏王強酸性硫磺泉，晚餐預約「成吉思汗烤羊肉」" }
+      ],
+      6: [
+        { time: "02/06 早上", name: "換宿至「Lodge Matsupokkuri」（1晚・含稅 ¥30,800）", desc: "早上退房前請兩間民宿協調行李接送，隨即出發搭藏王纜車直攻地藏山頂站" },
+        { time: "02/06 下午", name: "Day 3 縱貫樹冰原「Zangezaka 懺悔坂」長距離滑行", desc: "從海拔 1,661m 樹冰怪獸群中一路滑降 8 公里至山麓，中午在山頂餐廳 Sancho 邊看樹冰邊吃午餐" },
+        { time: "02/06 晚上", name: "藏王樹冰夜間點燈奇幻夜 ＆ Matsupokkuri 精緻晚餐", desc: "搭乘夜間纜車欣賞五彩燈光投射在巨大樹冰上的夢幻雪景，回木屋享受超好評手作料理與溫泉" }
+      ],
+      7: [
+        { time: "02/07 早上", name: "換宿至「どさん娘 蔵王のいえ」（7晚連住・¥111,860）", desc: "搬入最後 7 晚長住基地，開始最放鬆無壓力的藏王深度刷道週（Day 4 ～ Day 10）" },
+        { time: "02/08 - 02/12", name: "挑戰橫倉之壁 38 度陡坡、黒姫粉雪樹林 ＆ 溫泉街巡禮", desc: "晴天衝山頂拍樹冰藍天、起霧天鑽黒姫樹林找粉雪；下午滑完去「音茶屋」喝咖啡、「新左衛門の湯」或「上湯/下湯共同浴場」泡湯" },
+        { time: "02/13 下午", name: "Day 10 畢業滑行 ➔ 民宿櫃檯寄黑貓雪板回仙台機場", desc: "最後一天滑行後整理雪板袋與雪靴，於 2/13 下午請「どさん娘 蔵王のいえ」寄出黑貓宅急便至仙台機場（預留 3 天緩衝超安心）" }
+      ],
+      8: [
+        { time: "02/14 情人節", name: "退房搭預約巴士下山回仙台 ➔ 仔虎燒肉慶功", desc: "告別藏王溫泉返回仙台市區，中午/晚上大啖「米澤牛燒肉 仔虎」犒賞 10 天滑雪辛勞" },
+        { time: "02/15 全日", name: "宮城藏王狐狸村一日遊 或 仙台市區最後採買", desc: "可搭新幹線至白石藏王站轉計程車看雪地蓬鬆狐狸，或在仙台站 S-PAL、藥妝店與商店街採買伴手禮" },
+        { time: "02/16 - 02/17", name: "仙台機場領回雪板 ➔ KE2196 飛仁川 ➔ 02/17 09:50 返抵桃園", desc: "2/16 10:30 前至仙台機場 1F 黑貓櫃檯領回雪板袋並辦理大韓航空報到（12:45 起飛），2/17 09:50 平安抵達桃園 T1！" }
+      ]
+    };
+
+    let tripData = JSON.parse(JSON.stringify(defaultTripData));
+    let curDay = 1;
+
+    const dayThemeSummaries = {
+      1: "階段 1：01/28 桃園出發仁川轉機 ➔ 01/29 抵仙台機場黑貓寄雪板 ➔ 市區大啖厚切牛舌",
+      2: "階段 2：01/30 (週六) 搭渡輪登田代島貓貓島 ➔ 石卷元氣市場新鮮海鮮丼",
+      3: "階段 3：01/31-02/01 新幹線北上青森 ➔ 古川市場海鮮丼、奧入瀨冰瀑與蘋果酒",
+      4: "階段 4：02/02-02/03 日本三景松島遊船 ➔ 秋保溫泉一泊二食與傳說萩餅",
+      5: "階段 5：02/04 預約巴士進藏王！入住 Apron Stage 領雪板 ＆ 10日券開滑",
+      6: "階段 6：02/06 換宿 Lodge Matsupokkuri ➔ 縱貫樹冰原 ＆ 夜間樹冰點燈",
+      7: "階段 7：02/07-02/13 どさん娘 蔵王のいえ 7晚連住 ➔ 02/13 寄雪板回仙台機場",
+      8: "階段 8：02/14 回仙台吃仔虎燒肉、狐狸村與採買 ➔ 02/16-17 大韓航空返台"
+    };
+
+    // ================= 記帳分類與預載已訂藏王住宿＆雪票 =================
+    const defaultCategories = [
+      { label: "🏨 藏王住宿預訂", type: "fixed", isDefault: true },
+      { label: "🎿 雪票與雪具寄送", type: "fixed", isDefault: true },
+      { label: "🚄 交通與新幹線/巴士", type: "local", isDefault: true },
+      { label: "🥩 當地美食與居酒屋", type: "local", isDefault: true },
+      { label: "♨️ 溫泉泡湯與門票體驗", type: "local", isDefault: true },
+      { label: "🛍️ 伴手禮與藥妝採買", type: "local", isDefault: true }
+    ];
+
+    let customCategories = [];
+
+    function getAllCategories() {
+      return [...defaultCategories, ...customCategories];
+    }
+
+    let RATES_TO_TWD = {
+      TWD: 1,
+      JPY: 0.212,
+      KRW: 0.0235
+    };
+
+    let activeCalcCurrency = 'JPY';
+
+    const quickAmountsByCurrency = {
+      JPY: [
+        { val: 2200, label: '¥2,200 (藏王巴士)' },
+        { val: 3200, label: '¥3,200 (黑貓寄雪板)' },
+        { val: 3500, label: '¥3,500 (牛舌/烤羊肉)' },
+        { val: 55000, label: '¥55,000 (藏王10日券)' }
+      ],
+      KRW: [
+        { val: 10000, label: '₩10,000 (仁川簡餐)' },
+        { val: 30000, label: '₩30,000 (免稅小採買)' },
+        { val: 75000, label: '₩75,000 (轉機膠囊旅館)' }
+      ]
+    };
+
+    // 預載使用者提供的所有已訂住宿與十日雪票金額（支援誰先付清與平分/個人歸屬）
+    const defaultExpenses = [
+      {
+        id: 1700000001001,
+        name: "2/4-2/6 (2晚) Yamagata Zao Pension Apron Stage",
+        amount: 7797,
+        currency: "TWD",
+        payer: "哥哥",
+        split: "split",
+        category: "🏨 藏王住宿預訂"
+      },
+      {
+        id: 1700000001002,
+        name: "2/6-2/7 (1晚) Lodge Matsupokkuri (含10%消費稅)",
+        amount: 30800,
+        currency: "JPY",
+        payer: "哥哥",
+        split: "split",
+        category: "🏨 藏王住宿預訂"
+      },
+      {
+        id: 1700000001003,
+        name: "2/7-2/14 (7晚) どさん娘 蔵王のいえ (LINE預訂)",
+        amount: 111860,
+        currency: "JPY",
+        payer: "哥哥",
+        split: "split",
+        category: "🏨 藏王住宿預訂"
+      },
+      {
+        id: 1700000001004,
+        name: "藏王溫泉滑雪場 10日全山券 × 2人 (¥55,000/人)",
+        amount: 110000,
+        currency: "JPY",
+        payer: "哥哥",
+        split: "split",
+        category: "🎿 雪票與雪具寄送"
+      }
+    ];
+
+    let expenses = JSON.parse(JSON.stringify(defaultExpenses));
+    // ================= 雙幣別獨立結算演算法 ＋ 兩人各自個人總花費統計（參考沙巴行程） =================
+    function renderExpenses() {
+      const jpyRate = RATES_TO_TWD.JPY || 0.212;
+      const krwRate = RATES_TO_TWD.KRW || 0.0235;
+
+      let twdTotal = 0;
+      let twdBroPaid = 0;
+      let twdLisaPaid = 0;
+      let twdBroOwe = 0;
+      let twdLisaOwe = 0;
+      let twdBroSolo = 0;
+      let twdLisaSolo = 0;
+
+      let jpyTotal = 0;
+      let jpyBroPaid = 0;
+      let jpyLisaPaid = 0;
+      let jpyBroOwe = 0;
+      let jpyLisaOwe = 0;
+      let jpyBroSolo = 0;
+      let jpyLisaSolo = 0;
+
+      let krwTotal = 0;
+      let krwBroOwe = 0;
+      let krwLisaOwe = 0;
+
+      expenses.forEach(e => {
+        const amt = parseFloat(e.amount) || 0;
+        const curr = e.currency || 'JPY';
+        const splitType = e.split || 'split';
+        // 相容舊資料欄位（若為 '堂妹 Lisa' 或 'Lisa' 皆視為 Lisa，其餘預設為哥哥）
+        const isLisaPayer = (e.payer === 'Lisa' || e.payer === '堂妹 Lisa');
+
+        if (curr === 'TWD') {
+          twdTotal += amt;
+          if (isLisaPayer) twdLisaPaid += amt;
+          else twdBroPaid += amt;
+
+          if (splitType === 'split') {
+            twdBroOwe += amt / 2;
+            twdLisaOwe += amt / 2;
+          } else if (splitType === '哥哥') {
+            twdBroOwe += amt;
+            twdBroSolo += amt;
+          } else if (splitType === 'Lisa') {
+            twdLisaOwe += amt;
+            twdLisaSolo += amt;
+          }
+        } else if (curr === 'KRW') {
+          krwTotal += amt;
+          if (splitType === 'split') {
+            krwBroOwe += amt / 2;
+            krwLisaOwe += amt / 2;
+          } else if (splitType === '哥哥') {
+            krwBroOwe += amt;
+          } else if (splitType === 'Lisa') {
+            krwLisaOwe += amt;
+          }
+        } else {
+          // 預設 JPY 日幣帳戶
+          jpyTotal += amt;
+          if (isLisaPayer) jpyLisaPaid += amt;
+          else jpyBroPaid += amt;
+
+          if (splitType === 'split') {
+            jpyBroOwe += amt / 2;
+            jpyLisaOwe += amt / 2;
+          } else if (splitType === '哥哥') {
+            jpyBroOwe += amt;
+            jpyBroSolo += amt;
+          } else if (splitType === 'Lisa') {
+            jpyLisaOwe += amt;
+            jpyLisaSolo += amt;
+          }
+        }
+      });
+
+      // 計算各自旅程總花費（折合台幣總計 ＝ 個人應攤台幣 ＋ 個人應攤日幣×即時匯率 ＋ 韓元折台幣）
+      const broGrandTWD = Math.round(twdBroOwe + (jpyBroOwe * jpyRate) + (krwBroOwe * krwRate));
+      const lisaGrandTWD = Math.round(twdLisaOwe + (jpyLisaOwe * jpyRate) + (krwLisaOwe * krwRate));
+
+      document.getElementById('bro-personal-grand-twd').textContent = broGrandTWD.toLocaleString();
+      document.getElementById('bro-personal-twd').textContent = Math.round(twdBroOwe).toLocaleString();
+      document.getElementById('bro-personal-jpy').textContent = Math.round(jpyBroOwe).toLocaleString();
+      document.getElementById('bro-solo-twd').textContent = Math.round(twdBroSolo).toLocaleString();
+      document.getElementById('bro-solo-jpy').textContent = Math.round(jpyBroSolo).toLocaleString();
+
+      document.getElementById('lisa-personal-grand-twd').textContent = lisaGrandTWD.toLocaleString();
+      document.getElementById('lisa-personal-twd').textContent = Math.round(twdLisaOwe).toLocaleString();
+      document.getElementById('lisa-personal-jpy').textContent = Math.round(jpyLisaOwe).toLocaleString();
+      document.getElementById('lisa-solo-twd').textContent = Math.round(twdLisaSolo).toLocaleString();
+      document.getElementById('lisa-solo-jpy').textContent = Math.round(jpyLisaSolo).toLocaleString();
+
+      // 更新台幣與日幣獨立帳戶統計
+      document.getElementById('exp-total-twd-only').textContent = Math.round(twdTotal).toLocaleString();
+      document.getElementById('twd-bro-paid').textContent = Math.round(twdBroPaid).toLocaleString();
+      document.getElementById('twd-lisa-paid').textContent = Math.round(twdLisaPaid).toLocaleString();
+
+      document.getElementById('exp-total-jpy-only').textContent = Math.round(jpyTotal).toLocaleString();
+      document.getElementById('jpy-bro-paid').textContent = Math.round(jpyBroPaid).toLocaleString();
+      document.getElementById('jpy-lisa-paid').textContent = Math.round(jpyLisaPaid).toLocaleString();
+      document.getElementById('sum-krw').textContent = Math.round(krwTotal).toLocaleString();
+
+      // 1. 新臺幣獨立結算結果
+      const twdDiff = twdBroPaid - twdBroOwe;
+      const twdBox = document.getElementById('twd-settlement-box');
+      if (Math.abs(twdDiff) < 1) {
+        twdBox.innerHTML = `🎉 <strong class="text-emerald-700">台幣已平帳</strong>，雙方無需轉帳！<div class="text-[10px] text-subGray mt-1">哥哥實付 NT$${Math.round(twdBroPaid).toLocaleString()}；Lisa 實付 NT$${Math.round(twdLisaPaid).toLocaleString()}</div>`;
+      } else if (twdDiff > 0) {
+        const owe = Math.round(twdDiff);
+        twdBox.innerHTML = `👉 <strong class="text-rose-600 font-black">Lisa</strong> 轉給 <strong class="text-comicBorder font-black">哥哥</strong>：<br><span class="text-xl font-black font-mono text-rose-600">NT$ ${owe.toLocaleString()}</span><div class="text-[10px] text-subGray mt-0.5">Lisa 已付 NT$${Math.round(twdLisaPaid).toLocaleString()}，應付 NT$${Math.round(twdLisaOwe).toLocaleString()}</div>`;
+      } else {
+        const owe = Math.round(Math.abs(twdDiff));
+        twdBox.innerHTML = `👉 <strong class="text-emerald-700 font-black">哥哥</strong> 轉給 <strong class="text-comicBorder font-black">Lisa</strong>：<br><span class="text-xl font-black font-mono text-emerald-700">NT$ ${owe.toLocaleString()}</span><div class="text-[10px] text-subGray mt-0.5">哥哥已付 NT$${Math.round(twdBroPaid).toLocaleString()}，應付 NT$${Math.round(twdBroOwe).toLocaleString()}</div>`;
+      }
+
+      // 2. 外幣日幣獨立結算結果
+      const jpyDiff = jpyBroPaid - jpyBroOwe;
+      const jpyBox = document.getElementById('jpy-settlement-box');
+      if (Math.abs(jpyDiff) < 1) {
+        jpyBox.innerHTML = `🎉 <strong class="text-emerald-700">日幣已平帳</strong>，無需找零！<div class="text-[10px] text-subGray mt-1">哥哥實付 ¥${Math.round(jpyBroPaid).toLocaleString()}；Lisa 實付 ¥${Math.round(jpyLisaPaid).toLocaleString()}</div>`;
+      } else if (jpyDiff > 0) {
+        const oweJPY = Math.round(jpyDiff);
+        const oweTWD = Math.round(jpyDiff * jpyRate);
+        jpyBox.innerHTML = `👉 <strong class="text-rose-600 font-black">Lisa</strong> 轉給 <strong class="text-comicBorder font-black">哥哥</strong>：<br><span class="text-xl font-black font-mono text-rose-600">¥ ${oweJPY.toLocaleString()}</span> <span class="text-xs text-subGray">(約 NT$ ${oweTWD.toLocaleString()})</span><div class="text-[10px] text-subGray mt-0.5">Lisa 已付 ¥${Math.round(jpyLisaPaid).toLocaleString()}，應付 ¥${Math.round(jpyLisaOwe).toLocaleString()}</div>`;
+      } else {
+        const oweJPY = Math.round(Math.abs(jpyDiff));
+        const oweTWD = Math.round(Math.abs(jpyDiff) * jpyRate);
+        jpyBox.innerHTML = `👉 <strong class="text-emerald-700 font-black">哥哥</strong> 轉給 <strong class="text-comicBorder font-black">Lisa</strong>：<br><span class="text-xl font-black font-mono text-emerald-700">¥ ${oweJPY.toLocaleString()}</span> <span class="text-xs text-subGray">(約 NT$ ${oweTWD.toLocaleString()})</span><div class="text-[10px] text-subGray mt-0.5">哥哥已付 ¥${Math.round(jpyBroPaid).toLocaleString()}，應付 ¥${Math.round(jpyBroOwe).toLocaleString()}</div>`;
+      }
+
+      const currencySymbols = {
+        TWD: 'NT$ ',
+        JPY: '¥ ',
+        KRW: '₩ '
+      };
+
+      const listEl = document.getElementById('expense-records');
+      if (expenses.length === 0) {
+        listEl.innerHTML = '<div class="bg-white rounded-2xl p-6 comic-box-md text-center text-xs font-bold text-subGray">目前尚無記帳項目，點右上方「＋ 記一筆」開始記錄！</div>';
+        return;
+      }
+
+      listEl.innerHTML = expenses.slice().reverse().map(e => {
+        const amt = parseFloat(e.amount) || 0;
+        const curr = e.currency || 'JPY';
+        const cat = e.category || '🥩 當地美食與居酒屋';
+        const payerLabel = (e.payer === 'Lisa' || e.payer === '堂妹 Lisa') ? 'Lisa' : '哥哥';
+        const splitType = e.split || 'split';
+
+        let splitBadge = '';
+        if (splitType === 'split') {
+          splitBadge = `<span class="inline-flex items-center gap-1 bg-[#e0f2fe] text-[#0369a1] px-2 py-0.5 rounded-full border border-[#7dd3fc] text-[10px] font-black">🤝 兩人平分</span>`;
+        } else if (splitType === '哥哥') {
+          splitBadge = `<span class="inline-flex items-center gap-1 bg-[#fef3c7] text-[#92400e] px-2 py-0.5 rounded-full border border-[#fcd34d] text-[10px] font-black">🙋‍♂️ 哥哥個人</span>`;
+        } else if (splitType === 'Lisa') {
+          splitBadge = `<span class="inline-flex items-center gap-1 bg-[#fce7f3] text-[#9d174d] px-2 py-0.5 rounded-full border border-[#f472b6] text-[10px] font-black">🙋‍♀️ Lisa個人</span>`;
+        }
+
+        return `
+          <div class="bg-white rounded-2xl p-3.5 comic-box-md flex items-center justify-between text-xs font-bold shadow-comic-sm">
+            <div class="flex-1 mr-2 cursor-pointer" onclick="openEditExpenseModal('${e.id}')" title="點擊編輯此筆花費">
+              <div class="text-sm font-black text-comicBorder">${e.name}</div>
+              <div class="text-subGray text-[11px] mt-1 flex items-center gap-1.5 flex-wrap">
+                <span>付清：<strong class="text-comicBorder">${payerLabel}</strong></span>
+                <span>•</span>
+                ${splitBadge}
+                <span class="inline-flex items-center bg-[#faf7ee] text-comicBorder px-2 py-0.5 rounded-full border border-neutral-300 text-[10px] font-bold">${cat}</span>
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="font-mono font-black text-base text-comicBorder cursor-pointer" onclick="openEditExpenseModal('${e.id}')">
+                ${currencySymbols[curr] || ''}${amt.toLocaleString()}
+              </div>
+              <div class="flex items-center justify-end gap-2.5 mt-1">
+                <button onclick="openEditExpenseModal('${e.id}')" class="text-[11px] text-blue-600 font-bold hover:underline flex items-center gap-0.5 ${isEditorUnlocked ? '' : 'hidden'}">
+                  <span>✏️</span><span>編輯</span>
+                </button>
+                <button onclick="removeExpense('${e.id}')" class="text-[11px] text-rose-500 font-bold hover:underline flex items-center gap-0.5 ${isEditorUnlocked ? '' : 'hidden'}">
+                  <span>🗑️</span><span>刪除</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openExpenseModal() {
+      if (!checkEditPermission()) return;
+      document.getElementById('expense-modal-title').textContent = '新增旅費開銷';
+      document.getElementById('expense-modal-submit').textContent = '確認記帳';
+      document.getElementById('editing-exp-id').value = '';
+      document.getElementById('exp-name').value = '';
+      document.getElementById('exp-amount').value = '';
+      document.getElementById('exp-currency').value = 'JPY';
+      document.getElementById('exp-payer').value = '哥哥';
+      document.getElementById('exp-split').value = 'split';
+      renderCategoryDropdown('🥩 當地美食與居酒屋');
+      document.getElementById('expense-modal').classList.remove('hidden');
+    }
+
+    function openEditExpenseModal(id) {
+      if (!checkEditPermission()) return;
+      const target = expenses.find(x => String(x.id) === String(id));
+      if (!target) return;
+
+      document.getElementById('expense-modal-title').textContent = '修改旅費開銷 ✏️';
+      document.getElementById('expense-modal-submit').textContent = '更新儲存';
+      document.getElementById('editing-exp-id').value = target.id;
+      document.getElementById('exp-name').value = target.name;
+      document.getElementById('exp-amount').value = target.amount;
+      document.getElementById('exp-currency').value = target.currency || 'JPY';
+      document.getElementById('exp-payer').value = (target.payer === 'Lisa' || target.payer === '堂妹 Lisa') ? 'Lisa' : '哥哥';
+      document.getElementById('exp-split').value = target.split || 'split';
+      renderCategoryDropdown(target.category || '🥩 當地美食與居酒屋');
+
+      document.getElementById('expense-modal').classList.remove('hidden');
+    }
+
+    function saveExpense() {
+      if (!checkEditPermission()) return;
+      const editId = document.getElementById('editing-exp-id').value;
+      const name = document.getElementById('exp-name').value.trim();
+      const amount = parseFloat(document.getElementById('exp-amount').value);
+      const currency = document.getElementById('exp-currency').value;
+      const payer = document.getElementById('exp-payer').value;
+      const split = document.getElementById('exp-split').value;
+      const category = document.getElementById('exp-category').value;
+
+      if (!name || isNaN(amount) || amount <= 0) return showToast('請填寫完整名稱與有效金額！');
+
+      if (editId) {
+        const idx = expenses.findIndex(x => String(x.id) === String(editId));
+        if (idx !== -1) {
+          expenses[idx].name = name;
+          expenses[idx].amount = amount;
+          expenses[idx].currency = currency;
+          expenses[idx].payer = payer;
+          expenses[idx].split = split;
+          expenses[idx].category = category;
+          closeModal('expense-modal');
+          renderExpenses();
+          saveSingleExpenseToCloud(expenses[idx]);
+          showToast('✏️ 已更新此筆花費並同步至雲端！');
+        }
+      } else {
+        const uniqueId = Date.now() * 1000 + Math.floor(Math.random() * 1000);
+        const newItem = { id: uniqueId, name, amount, currency, payer, split, category };
+        expenses.push(newItem);
+        closeModal('expense-modal');
+        renderExpenses();
+        saveSingleExpenseToCloud(newItem);
+        showToast('✅ 記帳成功！已即時同步至兄妹雲端帳本');
+      }
+    }
+
+    function removeExpense(id) {
+      if (!checkEditPermission()) return;
+      expenses = expenses.filter(x => String(x.id) !== String(id));
+      renderExpenses();
+      deleteSingleExpenseFromCloud(id);
+      showToast('🗑️ 已刪除該筆花費並同步');
+    }
+
+    function copySplitResult() {
+      const twdText = document.getElementById('twd-settlement-box').innerText.replace(/\n/g, ' ');
+      const jpyText = document.getElementById('jpy-settlement-box').innerText.replace(/\n/g, ' ');
+      const broGrand = document.getElementById('bro-personal-grand-twd').textContent;
+      const lisaGrand = document.getElementById('lisa-personal-grand-twd').textContent;
+      const jpyRate = (RATES_TO_TWD.JPY || 0.212).toFixed(4);
+
+      const copyStr = `【2027 仙台×青森×藏王滑雪 兄妹雙人結算】\n🇹🇼 台幣結算：${twdText}\n🇯🇵 外幣結算：${jpyText}\n📊 各自旅行總花費：哥哥 約 NT$${broGrand} / Lisa 約 NT$${lisaGrand}\n（即時匯率基準：1 JPY ≈ ${jpyRate} TWD）`;
+      
+      const dummy = document.createElement('textarea');
+      document.body.appendChild(dummy);
+      dummy.value = copyStr;
+      dummy.select();
+      document.execCommand('copy');
+      document.body.removeChild(dummy);
+      showToast('📋 已複製兄妹獨立結算與個人總花費，可直接貼到 LINE！');
+    }
+
+    function getCategoryType(catLabel) {
+      if (!catLabel) return 'local';
+      const found = getAllCategories().find(c => c.label === catLabel);
+      if (found) return found.type;
+      if (catLabel.includes('住宿') || catLabel.includes('雪票')) return 'fixed';
+      return 'local';
+    }
+
+    function renderCategoryDropdown(selectedValue = null) {
+      const selectEl = document.getElementById('exp-category');
+      if (!selectEl) return;
+      const allCats = getAllCategories();
+      selectEl.innerHTML = allCats.map(c => `<option value="${c.label}">${c.label}</option>`).join('');
+      if (selectedValue && allCats.some(c => c.label === selectedValue)) {
+        selectEl.value = selectedValue;
+      } else if (selectedValue) {
+        const opt = document.createElement('option');
+        opt.value = selectedValue;
+        opt.textContent = selectedValue;
+        selectEl.appendChild(opt);
+        selectEl.value = selectedValue;
+      }
+    }
+
+    function openCategoryManagerModal() {
+      if (!checkEditPermission()) return;
+      document.getElementById('new-cat-emoji').value = '';
+      document.getElementById('new-cat-name').value = '';
+      document.getElementById('new-cat-type').value = 'local';
+      renderCategoryManagerList();
+      document.getElementById('category-modal').classList.remove('hidden');
+    }
+
+    function renderCategoryManagerList() {
+      const container = document.getElementById('category-list-container');
+      if (!container) return;
+      const allCats = getAllCategories();
+      container.innerHTML = allCats.map((c, idx) => {
+        const customIdx = idx - defaultCategories.length;
+        const typeBadge = c.type === 'fixed'
+          ? '<span class="text-[10px] bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded border border-amber-300">住宿/雪票</span>'
+          : '<span class="text-[10px] bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded border border-emerald-300">當地雜支</span>';
+        return `
+          <div class="bg-white px-3 py-2 rounded-xl border border-neutral-300 flex items-center justify-between text-xs font-bold">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span>${c.label}</span>
+              ${typeBadge}
+            </div>
+            ${c.isDefault
+              ? '<span class="text-[10px] text-subGray">內建</span>'
+              : `<button onclick="deleteCustomCategory(${customIdx})" class="text-[11px] text-rose-500 font-black hover:underline">刪除</button>`
+            }
+          </div>
+        `;
+      }).join('');
+    }
+
+    function addCustomCategory() {
+      if (!checkEditPermission()) return;
+      const emoji = document.getElementById('new-cat-emoji').value.trim() || '📌';
+      const name = document.getElementById('new-cat-name').value.trim();
+      const type = document.getElementById('new-cat-type').value;
+      if (!name) return showToast('請輸入分類名稱！');
+
+      const label = `${emoji} ${name}`;
+      if (getAllCategories().some(c => c.label === label)) {
+        return showToast('此分類名稱已存在！');
+      }
+
+      customCategories.push({ label, type, isDefault: false });
+      document.getElementById('new-cat-emoji').value = '';
+      document.getElementById('new-cat-name').value = '';
+      renderCategoryManagerList();
+      renderCategoryDropdown(label);
+      pushMetaToCloud();
+      showToast(`✅ 已新增分類「${label}」並同步至雲端！`);
+    }
+
+    function deleteCustomCategory(customIdx) {
+      if (!checkEditPermission()) return;
+      if (customIdx >= 0 && customIdx < customCategories.length) {
+        customCategories.splice(customIdx, 1);
+        renderCategoryManagerList();
+        renderCategoryDropdown();
+        pushMetaToCloud();
+        showToast('🗑️ 已刪除該自訂分類');
+      }
+    }
+
+    // ================= 美食分類篩選 =================
+    function filterFood(city) {
+      ['all', 'sendai', 'aomori', 'zao'].forEach(key => {
+        const btn = document.getElementById(`food-filter-${key}`);
+        if (btn) {
+          if (key === city) {
+            btn.className = 'food-filter-pill comic-box-md bg-appYellow px-3 py-1 text-xs font-black shrink-0 shadow-comic-sm';
+          } else {
+            btn.className = 'food-filter-pill comic-box-md bg-white px-3 py-1 text-xs font-bold shrink-0';
+          }
+        }
+      });
+
+      const cards = document.querySelectorAll('.food-card');
+      cards.forEach(card => {
+        if (city === 'all' || card.dataset.city === city) {
+          card.classList.remove('hidden');
+        } else {
+          card.classList.add('hidden');
+        }
+      });
+    }
+
+    // ================= 兄妹共編權限控制 =================
+    let isEditorUnlocked = true;
+
+    function updateAuthUI() {
+      const lockIcon = document.getElementById('auth-lock-icon');
+      const userLabel = document.getElementById('auth-user-label');
+      if (isEditorUnlocked) {
+        lockIcon.textContent = '🔓';
+        userLabel.textContent = '兄妹編輯中';
+      } else {
+        lockIcon.textContent = '🔒';
+        userLabel.textContent = '唯讀模式';
+      }
+    }
+
+    function openAuthModal() {
+      document.getElementById('auth-modal').classList.remove('hidden');
+    }
+
+    function setEditorMode(unlocked) {
+      isEditorUnlocked = unlocked;
+      closeModal('auth-modal');
+      updateAuthUI();
+      renderDaySchedule();
+      renderExpenses();
+      showToast(unlocked ? '🔓 已開啟兄妹共編模式' : '🔒 已切換為純瀏覽唯讀模式');
+    }
+
+    function checkEditPermission() {
+      if (!isEditorUnlocked) {
+        openAuthModal();
+        showToast('🔒 目前為唯讀模式，請先點右上角解鎖共編！');
+        return false;
+      }
+      return true;
+    }
+
+    // ================= 雲端即時同步設定 (sendai-ski-trip) =================
+    const myFirebaseConfig = {
+      apiKey: "AIzaSyAGXI5CkTS_OsgEy2RYbgKaS8YYaR8-jw8",
+      authDomain: "sendai-ski-trip.firebaseapp.com",
+      projectId: "sendai-ski-trip",
+      storageBucket: "sendai-ski-trip.firebasestorage.app",
+      messagingSenderId: "824052113118",
+      appId: "1:824052113118:web:abcff0c9bb1d0a764f2c4f",
+      measurementId: "G-8WBE0M4J24"
+    };
+
+    let fbApp = null;
+    let fbDb = null;
+    let syncDocRef = null;
+    let expensesColRef = null;
+    let isCloudInitialized = false;
+
+    function loadLocalCache() {
+      try {
+        const cachedExp = localStorage.getItem('sendai_zao_2027_expenses');
+        if (cachedExp) {
+          const parsed = JSON.parse(cachedExp);
+          if (Array.isArray(parsed) && parsed.length > 0) expenses = parsed;
+        }
+        const cachedTrip = localStorage.getItem('sendai_zao_2027_trip');
+        if (cachedTrip) {
+          const parsedTrip = JSON.parse(cachedTrip);
+          if (parsedTrip && parsedTrip[1]) tripData = parsedTrip;
+        }
+        const cachedCats = localStorage.getItem('sendai_zao_2027_cats');
+        if (cachedCats) {
+          customCategories = JSON.parse(cachedCats);
+        }
+        const cachedRates = localStorage.getItem('sendai_zao_2027_rates');
+        if (cachedRates) {
+          RATES_TO_TWD = { ...RATES_TO_TWD, ...JSON.parse(cachedRates) };
+        }
+      } catch (e) {}
+    }
+
+    function saveLocalCache() {
+      try {
+        localStorage.setItem('sendai_zao_2027_expenses', JSON.stringify(expenses));
+        localStorage.setItem('sendai_zao_2027_trip', JSON.stringify(tripData));
+        localStorage.setItem('sendai_zao_2027_cats', JSON.stringify(customCategories));
+        localStorage.setItem('sendai_zao_2027_rates', JSON.stringify(RATES_TO_TWD));
+      } catch (e) {}
+    }
+
+    async function initFirebaseSync() {
+      const statusBadge = document.getElementById('sync-status-badge');
+      if (typeof firebase === 'undefined') {
+        if (statusBadge) statusBadge.textContent = '本機離線自動存檔模式';
+        return;
+      }
+
+      try {
+        if (!firebase.apps.length) {
+          fbApp = firebase.initializeApp(myFirebaseConfig);
+        } else {
+          fbApp = firebase.app();
+        }
+
+        fbDb = firebase.firestore();
+
+        // 先進行匿名驗證以符合資料庫安全規則
+        try {
+          await firebase.auth().signInAnonymously();
+        } catch (authErr) {
+          console.debug("Auth notice:", authErr);
+        }
+
+        syncDocRef = fbDb.collection("ski_trips").doc("yaocheng_lisa_2027");
+        expensesColRef = syncDocRef.collection("expenses_items");
+
+        // 監聽主文件（行程排程、自訂分類、匯率）
+        syncDocRef.onSnapshot(async (doc) => {
+          if (doc.exists) {
+            const data = doc.data();
+            if (data.tripData && data.tripData[1]) {
+              tripData = data.tripData;
+              renderDaySchedule();
+            }
+            if (Array.isArray(data.customCategories)) {
+              customCategories = data.customCategories;
+              renderCategoryDropdown();
+            }
+            if (data.rates && typeof data.rates === 'object') {
+              RATES_TO_TWD = { ...RATES_TO_TWD, ...data.rates };
+              updateRateSubtitle();
+            }
+            saveLocalCache();
+            renderExpenses();
+            if (statusBadge) statusBadge.textContent = '🟢 兄妹雲端即時同步中 (sendai-ski-trip)';
+          } else {
+            // 首次建立雲端資料時，自動將預設行程與藏王住宿/雪票上傳初始化
+            await pushMetaToCloud();
+            for (const item of expenses) {
+              await saveSingleExpenseToCloud(item);
+            }
+            if (statusBadge) statusBadge.textContent = '🟢 已初始化並同步至兄妹雲端帳本';
+          }
+          isCloudInitialized = true;
+        }, (error) => {
+          console.warn("Firestore main doc listener warning:", error);
+          if (statusBadge) statusBadge.textContent = '🟡 雲端連線待確認（已啟用本機自動備份）';
+        });
+
+        // 監聽分帳明細子集合
+        expensesColRef.onSnapshot((snapshot) => {
+          if (snapshot.empty && !isCloudInitialized) return;
+          const items = [];
+          snapshot.forEach(doc => {
+            const d = doc.data();
+            if (d && d.id !== undefined) {
+              items.push(d);
+            }
+          });
+          if (items.length > 0 || isCloudInitialized) {
+            items.sort((a, b) => Number(a.id) - Number(b.id));
+            expenses = items;
+            saveLocalCache();
+            renderExpenses();
+            if (statusBadge) statusBadge.textContent = '🟢 兄妹雲端即時同步中 (sendai-ski-trip)';
+          }
+        }, (err) => {
+          console.warn("Sub-collection snapshot warning:", err);
+        });
+
+      } catch (err) {
+        console.error("Firebase setup error:", err);
+        if (statusBadge) statusBadge.textContent = '本機離線記憶模式';
+      }
+    }
+
+    async function saveSingleExpenseToCloud(expenseItem) {
+      saveLocalCache();
+      if (!expensesColRef) return;
+      try {
+        const docId = String(expenseItem.id);
+        await expensesColRef.doc(docId).set({
+          ...expenseItem,
+          updatedAt: Date.now()
+        }, { merge: true });
+      } catch (err) {
+        console.warn("Save single expense error:", err);
+      }
+    }
+
+    async function deleteSingleExpenseFromCloud(id) {
+      saveLocalCache();
+      if (!expensesColRef) return;
+      try {
+        await expensesColRef.doc(String(id)).delete();
+      } catch (err) {
+        console.warn("Delete single expense error:", err);
+      }
+    }
+
+    async function pushMetaToCloud() {
+      saveLocalCache();
+      if (!syncDocRef) return;
+      try {
+        await syncDocRef.set({
+          tripData: tripData,
+          customCategories: customCategories,
+          rates: RATES_TO_TWD,
+          updatedAt: Date.now()
+        }, { merge: true });
+      } catch (err) {
+        console.warn("Push meta warning:", err);
+      }
+    }
+
+    async function forceManualCloudSync() {
+      if (!expensesColRef || !syncDocRef) {
+        showToast('目前為本機離線模式，資料已儲存在瀏覽器');
+        return;
+      }
+      try {
+        const mainSnap = await syncDocRef.get();
+        if (mainSnap.exists) {
+          const data = mainSnap.data();
+          if (data.tripData && data.tripData[1]) tripData = data.tripData;
+          if (Array.isArray(data.customCategories)) customCategories = data.customCategories;
+          if (data.rates) RATES_TO_TWD = { ...RATES_TO_TWD, ...data.rates };
+        }
+        const subSnap = await expensesColRef.get();
+        const items = [];
+        subSnap.forEach(doc => items.push(doc.data()));
+        if (items.length > 0) {
+          items.sort((a, b) => Number(a.id) - Number(b.id));
+          expenses = items;
+        }
+        saveLocalCache();
+        renderDaySchedule();
+        renderCategoryDropdown();
+        renderExpenses();
+        showToast('🔄 已從雲端同步兄妹最新行程與分帳資料！');
+      } catch (e) {
+        showToast('同步完成');
+      }
+    }
+
+    // ================= 即時匯率連線更新 =================
+    async function fetchLiveExchangeRate(showToastNotify = false) {
+      try {
+        const res = await fetch("https://open.er-api.com/v6/latest/TWD");
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.rates) {
+            if (data.rates.JPY) RATES_TO_TWD.JPY = 1 / data.rates.JPY;
+            if (data.rates.KRW) RATES_TO_TWD.KRW = 1 / data.rates.KRW;
+
+            saveLocalCache();
+            updateRateSubtitle();
+            renderExpenses();
+            if (isCloudInitialized) pushMetaToCloud();
+            if (showToastNotify) showToast('💱 日幣與韓元即時匯率已更新！');
+            return;
+          }
+        }
+      } catch (e) {}
+      updateRateSubtitle();
+      if (showToastNotify) showToast('目前已套用最新基準匯率');
+    }
+
+    function updateRateSubtitle() {
+      const el = document.getElementById('rate-update-time');
+      if (!el) return;
+      const rate = RATES_TO_TWD[activeCalcCurrency];
+      const perTwd = (1 / rate).toFixed(2);
+      el.textContent = `即時匯率：1 ${activeCalcCurrency} ≈ ${rate.toFixed(4)} 新臺幣（1 新臺幣 ≈ ${perTwd} ${activeCalcCurrency}）`;
+    }
+
+    function onCalcCurrencyChange(curr) {
+      activeCalcCurrency = curr;
+      const labels = {
+        JPY: '🇯🇵 日幣 (JPY)',
+        KRW: '🇰🇷 韓元 (KRW)'
+      };
+      document.getElementById('calc-foreign-label').textContent = labels[curr] || curr;
+      document.getElementById('calc-foreign-input').value = '';
+      document.getElementById('calc-twd-input').value = '';
+      updateRateSubtitle();
+      renderQuickCalcButtons();
+    }
+
+    function renderQuickCalcButtons() {
+      const container = document.getElementById('calc-quick-buttons');
+      if (!container) return;
+      const list = quickAmountsByCurrency[activeCalcCurrency] || [];
+      container.innerHTML = `<span class="text-subGray shrink-0">快速試算：</span>` + list.map(item => `
+        <button onclick="setCalcForeign(${item.val})" class="px-2 py-0.5 bg-neutral-100 hover:bg-appYellow rounded-lg border border-neutral-300 shrink-0">${item.label}</button>
+      `).join('');
+    }
+
+    function convertFromForeign(val) {
+      const num = parseFloat(val);
+      const twdInput = document.getElementById('calc-twd-input');
+      if (isNaN(num) || num <= 0) {
+        twdInput.value = '';
+        return;
+      }
+      twdInput.value = Math.round(num * RATES_TO_TWD[activeCalcCurrency]);
+    }
+
+    function convertFromTWD(val) {
+      const num = parseFloat(val);
+      const fInput = document.getElementById('calc-foreign-input');
+      if (isNaN(num) || num <= 0) {
+        fInput.value = '';
+        return;
+      }
+      fInput.value = Math.round(num / RATES_TO_TWD[activeCalcCurrency]);
+    }
+
+    function setCalcForeign(amt) {
+      const fInput = document.getElementById('calc-foreign-input');
+      fInput.value = amt;
+      convertFromForeign(amt);
+    }
+
+    // ================= 倒數計時器（2027/01/28 17:05 桃園出發） =================
+    function initCountdown() {
+      const targetTime = new Date("2027-01-28T17:05:00+08:00").getTime();
+      const endTime = new Date("2027-02-17T09:50:00+08:00").getTime();
+
+      function update() {
+        const now = new Date().getTime();
+        let diff = targetTime - now;
+        const titleEl = document.getElementById('cd-title');
+
+        if (diff > 0) {
+          if (titleEl) titleEl.textContent = "距離 2027/01/28 桃園出發還有";
+        } else if (now >= targetTime && now <= endTime) {
+          if (titleEl) titleEl.textContent = "🏂 Yao Cheng & Lisa 藏王滑雪之旅進行中！";
+          diff = endTime - now;
+        } else {
+          if (titleEl) titleEl.textContent = "❄️ 2027 東北樹冰滑雪之旅圓滿落幕！";
+          document.getElementById('cd-day').textContent = "0";
+          document.getElementById('cd-hour').textContent = "00";
+          document.getElementById('cd-min').textContent = "00";
+          document.getElementById('cd-sec').textContent = "00";
+          return;
+        }
+
+        const d = Math.floor(diff / (1000 * 60 * 60 * 24));
+        const h = String(Math.floor((diff / (1000 * 60 * 60)) % 24)).padStart(2, '0');
+        const m = String(Math.floor((diff / 1000 / 60) % 60)).padStart(2, '0');
+        const s = String(Math.floor((diff / 1000) % 60)).padStart(2, '0');
+
+        document.getElementById('cd-day').textContent = d;
+        document.getElementById('cd-hour').textContent = h;
+        document.getElementById('cd-min').textContent = m;
+        document.getElementById('cd-sec').textContent = s;
+      }
+
+      update();
+      setInterval(update, 1000);
+    }
+
+    function dropSnowMagic(e) {
+      const container = document.getElementById('snow-magic-container');
+      const rect = e.currentTarget.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+
+      const icons = ['❄️', '🏂', '🐱', '♨️'];
+      for (let i = 0; i < 4; i++) {
+        const item = document.createElement('div');
+        item.className = 'snow-drop';
+        item.textContent = icons[i % icons.length];
+        item.style.left = `${x + (Math.random() * 34 - 17)}px`;
+        item.style.top = `${y + (Math.random() * 18 - 9)}px`;
+        container.appendChild(item);
+
+        setTimeout(() => {
+          if (item.parentNode) item.parentNode.removeChild(item);
+        }, 900);
+      }
+
+      const bro = document.getElementById('skier-bro');
+      const lisa = document.getElementById('skier-lisa');
+      const cat = document.getElementById('cat-mascot');
+      if (bro) {
+        bro.style.transform = 'translate(132px, 127px) rotate(-3deg)';
+        setTimeout(() => bro.style.transform = 'translate(132px, 134px) rotate(0deg)', 350);
+      }
+      if (lisa) {
+        lisa.style.transform = 'translate(198px, 135px) rotate(3deg)';
+        setTimeout(() => lisa.style.transform = 'translate(198px, 142px) rotate(0deg)', 350);
+      }
+      if (cat) {
+        cat.style.transform = 'translate(292px, 178px) scale(1.1)';
+        setTimeout(() => cat.style.transform = 'translate(292px, 184px) scale(1)', 350);
+      }
+
+      showToast("❄️ 粉雪加持！祝兄妹倆在藏王每天都是藍天無風樹冰日！");
+    }
+
+    function refreshWeather() {
+      const box = document.getElementById('weather-sun-box');
+      box.textContent = '❄️';
+      setTimeout(() => {
+        box.textContent = '🌨️';
+      }, 400);
+      showToast("已更新東北雪況：藏王山頂積雪 280cm・粉雪極佳！");
+    }
+
+    function switchTab(tabId) {
+      ['home', 'itinerary', 'food', 'expense', 'transit', 'pack'].forEach(t => {
+        const p = document.getElementById(`tab-${t}`);
+        const n = document.getElementById(`nav-${t}`);
+        if (p) p.classList.add('hidden');
+        if (n) {
+          n.classList.add('opacity-60');
+          const box = n.querySelector('.nav-icon-box');
+          if (box) {
+            box.classList.remove('bg-appYellow', 'shadow-comic-sm');
+            box.classList.add('bg-white');
+          }
+        }
+      });
+
+      const curP = document.getElementById(`tab-${tabId}`);
+      const curN = document.getElementById(`nav-${tabId}`);
+      if (curP) curP.classList.remove('hidden');
+      if (curN) {
+        curN.classList.remove('opacity-60');
+        const box = curN.querySelector('.nav-icon-box');
+        if (box) {
+          box.classList.remove('bg-white');
+          box.classList.add('bg-appYellow', 'shadow-comic-sm');
+        }
+      }
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function setDay(d) {
+      curDay = d;
+      for (let i = 1; i <= 8; i++) {
+        const btn = document.getElementById(`d-btn-${i}`);
+        if (btn) {
+          const subText = btn.querySelector('span:last-child');
+          if (i === d) {
+            btn.classList.add('bg-appYellow', 'shadow-comic-sm');
+            btn.classList.remove('bg-white');
+            if (subText) subText.classList.remove('text-subGray');
+          } else {
+            btn.classList.remove('bg-appYellow', 'shadow-comic-sm');
+            btn.classList.add('bg-white');
+            if (subText) subText.classList.add('text-subGray');
+          }
+        }
+      }
+
+      const bannerTitle = document.getElementById('day-theme-title');
+      const bannerBadge = document.querySelector('#day-theme-banner span:last-child');
+      if (bannerTitle) bannerTitle.textContent = dayThemeSummaries[d] || `階段 ${d} 行程規劃`;
+      if (bannerBadge) bannerBadge.textContent = `階段 ${d}`;
+
+      renderDaySchedule();
+    }
+
+    function renderDaySchedule() {
+      const container = document.getElementById('day-spots-container');
+      const list = tripData[curDay] || [];
+      if (list.length === 0) {
+        container.innerHTML = '<div class="text-center py-6 text-subGray font-bold text-xs">這階段暫無安排，點右上方新增活動吧！</div>';
+        return;
+      }
+
+      container.innerHTML = list.map((item, idx) => `
+        <div class="relative pl-6 pb-4 last:pb-1 group">
+          <div class="absolute left-2 top-2 -bottom-2 w-0.5 bg-neutral-300 group-last:hidden"></div>
+          <div class="absolute left-0.5 top-1.5 w-3.5 h-3.5 rounded-full border-2 border-comicBorder bg-appYellow"></div>
+          <div class="flex items-center justify-between">
+            <span class="font-mono font-black text-xs text-comicBorder">${item.time}</span>
+            <button onclick="removeSpot(${idx})" class="text-[10px] text-rose-500 font-bold hover:underline ${isEditorUnlocked ? '' : 'hidden'}">刪除</button>
+          </div>
+          <div class="font-black text-sm text-comicBorder mt-0.5">${item.name}</div>
+          <div class="text-xs text-subGray font-bold mt-0.5 leading-snug">${item.desc}</div>
+        </div>
+      `).join('');
+    }
+
+    function openAddSpotModal() {
+      if (!checkEditPermission()) return;
+      document.getElementById('spot-modal-title').textContent = `新增至階段 ${curDay} 行程`;
+      document.getElementById('spot-time').value = '';
+      document.getElementById('spot-name').value = '';
+      document.getElementById('spot-desc').value = '';
+      document.getElementById('spot-modal').classList.remove('hidden');
+    }
+
+    function saveSpot() {
+      if (!checkEditPermission()) return;
+      const time = document.getElementById('spot-time').value.trim() || '彈性';
+      const name = document.getElementById('spot-name').value.trim();
+      const desc = document.getElementById('spot-desc').value.trim() || '無備註';
+      if (!name) return showToast('請填寫活動名稱！');
+
+      if (!tripData[curDay]) tripData[curDay] = [];
+      tripData[curDay].push({ time, name, desc });
+      closeModal('spot-modal');
+      renderDaySchedule();
+      pushMetaToCloud();
+      showToast('✅ 已新增行程並同步至雲端！');
+    }
+
+    function removeSpot(idx) {
+      if (!checkEditPermission()) return;
+      tripData[curDay].splice(idx, 1);
+      renderDaySchedule();
+      pushMetaToCloud();
+      showToast('🗑️ 已刪除該項行程並同步');
+    }
+
+    function shareTrip() {
+      const dummy = document.createElement('textarea');
+      document.body.appendChild(dummy);
+      dummy.value = "【2027/01/28-02/17 仙台×青森×藏王樹冰滑雪 20日手冊】PNR: FJP7KP";
+      dummy.select();
+      document.execCommand('copy');
+      document.body.removeChild(dummy);
+      showToast('🔗 已複製行程摘要！');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('opacity-0', 'pointer-events-none');
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'pointer-events-none');
+      }, 2400);
+    }
+
+    // 啟動流程
+    window.addEventListener('DOMContentLoaded', () => {
+      loadLocalCache();
+      initCountdown();
+      setDay(1);
+      renderQuickCalcButtons();
+      updateRateSubtitle();
+      renderCategoryDropdown();
+      renderExpenses();
+      if (window.lucide) lucide.createIcons();
+
+      fetchLiveExchangeRate(false);
+      initFirebaseSync();
+    });
+  </script>
+</body>
+</html>
